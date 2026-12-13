@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CopyButton } from "../ui/CopyButton.tsx";
 import { Segmented } from "../ui/Segmented.tsx";
 import { useCommand } from "../useCommand.ts";
+import { ErrorMessage } from "../ui/ErrorMessage.tsx";
 import type { Tool, ViewProps } from "./types.ts";
 
 const VERSIONS = [
@@ -54,9 +55,9 @@ function View({ mode = "v7", setMode }: ViewProps) {
         <button className="primary">Gerar</button>
       </form>
       {!valid || error ? (
-        <p role="alert" className="error">
+        <ErrorMessage>
           {error ?? "A quantidade deve ficar entre 1 e 1000."}
-        </p>
+        </ErrorMessage>
       ) : (
         <section className="results">
           <header>
@@ -80,6 +81,7 @@ function View({ mode = "v7", setMode }: ViewProps) {
 export const uuid: Tool = {
   id: "uuid",
   name: "UUID",
+  icon: "uuid",
   description: "Gerar identificadores, um ou em lote",
   group: "Gerar",
   keywords: ["guid", "identificador", "gerar"],

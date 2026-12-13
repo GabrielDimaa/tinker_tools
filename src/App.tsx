@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Palette } from "./Palette.tsx";
+import { watchPulls } from "./pulls.ts";
 import { footerTools, groups, tools } from "./tools/index.ts";
+import { Icon } from "./ui/Icon.tsx";
+import type { Tool } from "./tools/types.ts";
 
 export function App() {
   const [current, setCurrent] = useState<{ id: string; mode?: string }>({ id: tools[0].id });
+  const [expanded, setExpanded] = useState(false);
   const palette = useRef<HTMLDialogElement>(null);
   const main = useRef<HTMLElement>(null);
 
@@ -16,8 +20,9 @@ export function App() {
     dialog.querySelector("input")?.focus();
   };
 
+  useEffect(watchPulls, []);
+
   useEffect(() => {
-    openPalette();
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -38,11 +43,37 @@ export function App() {
   };
 
   const tool = tools.find((t) => t.id === current.id)!;
+  const mode = current.mode ?? (tool.submenu && tool.actions?.[0].mode);
+  const title = (tool.submenu && tool.actions?.find((a) => a.mode === mode)?.label) || tool.name;
 
-  const navItem = (id: string, name: string) => (
-    <button key={id} aria-current={id === tool.id ? "page" : undefined} onClick={() => setCurrent({ id })}>
+  // Abrir um item pela palette mostra onde ele fica no menu.
+  useEffect(() => {
+    if (tool.submenu) setExpanded(true);
+    // Espera o submenu abrir.
+    requestAnimationFrame(() =>
+      document.querySelector("nav [aria-current]")?.scrollIntoView({ block: "nearest" }),
+    );
+  }, [tool, mode]);
+
+  const navItem = ({ id, icon }: Pick<Tool, "id" | "icon">, name: string, itemMode?: string) => (
+    <button
+      key={itemMode ?? id}
+      aria-current={id === tool.id && (!itemMode || itemMode === mode) ? "page" : undefined}
+      onClick={() => setCurrent({ id, mode: itemMode })}
+    >
+      {icon && <Icon name={icon} />}
       {name}
     </button>
+  );
+
+  const submenu = (t: Tool) => (
+    <details key={t.id} open={expanded} onToggle={(e) => setExpanded(e.currentTarget.open)}>
+      <summary>
+        {t.icon && <Icon name={t.icon} />}
+        {t.name}
+      </summary>
+      {t.actions?.map((a) => navItem({ id: t.id }, a.label, a.mode))}
+    </details>
   );
 
   return (
@@ -50,21 +81,25 @@ export function App() {
       <nav aria-label="Ferramentas">
         <strong>Tinker Tools</strong>
         <button className="search" onClick={openPalette}>
+          <Icon name="search" />
           Buscar ferramenta <kbd>Ctrl K</kbd>
         </button>
-        {groups.map((group) => (
-          <section key={group}>
-            <h2>{group}</h2>
-            {tools.filter((t) => t.group === group).map((t) => navItem(t.id, t.name))}
-          </section>
-        ))}
-        <footer>{footerTools.map((t) => navItem(t.id, t.name))}</footer>
+        <div className="groups">
+          <section>{navItem(tools[0], tools[0].name)}</section>
+          {groups.map((group) => (
+            <section key={group}>
+              <h2>{group}</h2>
+              {tools.filter((t) => t.group === group).map((t) => (t.submenu ? submenu(t) : navItem(t, t.name)))}
+            </section>
+          ))}
+        </div>
+        <footer>{footerTools.map((t) => navItem(t, t.name))}</footer>
       </nav>
       <main ref={main}>
-        <h1>{tool.name}</h1>
+        <h1>{title}</h1>
         <tool.View
           key={tool.id}
-          mode={current.mode}
+          mode={mode}
           setMode={(mode) => setCurrent({ id: tool.id, mode })}
           open={(id) => setCurrent({ id })}
         />

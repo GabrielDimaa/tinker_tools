@@ -1,12 +1,21 @@
 //! Pontes finas entre a interface e o core. `async` tira o trabalho da thread da janela.
+use crate::{
+    journal::{self, Journal},
+    pulls::{self, Pulls},
+};
+use tauri::{AppHandle, Manager, State};
+use tauri_plugin_notification::NotificationExt;
 use tinker_core::{
     base64,
+    br::{self, Check, Doc},
+    diff::{self, Report},
     hash::{self, Hashes},
     json,
     jwt::{self, Jwt},
     sql::{self, Dialect},
     uuid::{self, Format, Version},
 };
+use tinker_mock::{Config, Detail, MockServer, Resent, Status};
 
 #[tauri::command(async)]
 pub fn uuid_generate(version: Version, format: Format, count: u32) -> Result<Vec<String>, String> {
@@ -51,4 +60,125 @@ pub fn sql_format(text: String, dialect: Dialect) -> Result<String, String> {
 #[tauri::command(async)]
 pub fn sql_minify(text: String, dialect: Dialect) -> Result<String, String> {
     sql::minify(&text, dialect)
+}
+
+#[tauri::command(async)]
+pub fn br_generate(
+    doc: Doc,
+    uf: String,
+    variant: String,
+    masked: bool,
+    count: u32,
+) -> Result<Vec<String>, String> {
+    br::generate(doc, &uf, &variant, masked, count)
+}
+
+#[tauri::command(async)]
+pub fn br_check(doc: Doc, uf: String, text: String) -> Check {
+    br::check(doc, &uf, &text)
+}
+
+#[tauri::command(async)]
+pub fn br_profile(company: bool, uf: String) -> Result<Vec<(&'static str, String)>, String> {
+    if company {
+        br::profile::company(&uf)
+    } else {
+        br::profile::person(&uf)
+    }
+}
+
+#[tauri::command(async)]
+pub fn br_emails(count: u32) -> Result<Vec<String>, String> {
+    br::profile::emails(count)
+}
+
+#[tauri::command(async)]
+pub fn payload_diff(left: String, right: String) -> Result<Report, String> {
+    diff::compare(&left, &right)
+}
+
+#[tauri::command(async)]
+pub fn mock_config(mock: State<'_, MockServer>) -> Result<Config, String> {
+    mock.config()
+}
+
+#[tauri::command(async)]
+pub fn mock_save(mock: State<'_, MockServer>, config: Config) -> Result<(), String> {
+    mock.save(config)
+}
+
+#[tauri::command(async)]
+pub fn mock_status(mock: State<'_, MockServer>) -> Status {
+    mock.status()
+}
+
+#[tauri::command]
+pub async fn mock_start(mock: State<'_, MockServer>) -> Result<u16, String> {
+    mock.start().await
+}
+
+#[tauri::command(async)]
+pub fn mock_stop(mock: State<'_, MockServer>) {
+    mock.stop();
+}
+
+#[tauri::command(async)]
+pub fn mock_request(mock: State<'_, MockServer>, id: u64) -> Result<Detail, String> {
+    mock.request(id)
+}
+
+#[tauri::command(async)]
+pub fn mock_clear(mock: State<'_, MockServer>) {
+    mock.clear();
+}
+
+#[tauri::command(async)]
+pub fn mock_restart_sequences(mock: State<'_, MockServer>) {
+    mock.restart_sequences();
+}
+
+#[tauri::command]
+pub async fn mock_resend(mock: State<'_, MockServer>, id: u64, url: String) -> Result<Resent, String> {
+    mock.resend(id, &url).await
+}
+
+#[tauri::command]
+pub async fn mock_open_tunnel(mock: State<'_, MockServer>) -> Result<String, String> {
+    mock.open_tunnel().await
+}
+
+#[tauri::command(async)]
+pub fn mock_close_tunnel(mock: State<'_, MockServer>) {
+    mock.close_tunnel();
+}
+
+#[tauri::command(async)]
+pub fn journal_read(app: AppHandle, since: i64, until: i64) -> Result<Journal, String> {
+    let home = app.path().home_dir().map_err(|e| e.to_string())?;
+    journal::read(&journal::roots(home), since, until)
+}
+
+#[tauri::command(async)]
+pub fn pulls_fetch() -> Result<Pulls, String> {
+    pulls::fetch()
+}
+
+#[tauri::command(async)]
+pub fn pulls_open(url: &str) -> Result<(), String> {
+    pulls::open(url)
+}
+
+#[tauri::command(async)]
+pub fn journal_open(repo: &str, hash: &str) -> Result<(), String> {
+    journal::open(repo, hash)
+}
+
+#[tauri::command(async)]
+pub fn notify(app: AppHandle, title: &str, body: &str) -> Result<(), String> {
+    app.notification()
+        .builder()
+        .title(title)
+        .body(body)
+        .show()
+        .map_err(|e| e.to_string())
 }

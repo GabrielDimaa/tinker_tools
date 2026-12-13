@@ -1,5 +1,7 @@
 import { useId } from "react";
 import { CopyButton } from "./CopyButton.tsx";
+import { ErrorMessage } from "./ErrorMessage.tsx";
+import { Icon } from "./Icon.tsx";
 
 type InputProps = { label: string; value: string; onChange: (value: string) => void; placeholder?: string };
 
@@ -10,6 +12,7 @@ export function InputPane({ label, value, onChange, placeholder }: InputProps) {
       <header>
         <label htmlFor={id}>{label}</label>
         <button disabled={!value} onClick={() => onChange("")}>
+          <Icon name="trash" />
           Limpar
         </button>
       </header>
@@ -35,9 +38,7 @@ export function OutputPane({ label, value = "", error }: OutputProps) {
         <CopyButton text={value} />
       </header>
       {error ? (
-        <p role="alert" className="error">
-          {error}
-        </p>
+        <ErrorMessage>{error}</ErrorMessage>
       ) : (
         <pre tabIndex={0}>{value}</pre>
       )}

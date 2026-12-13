@@ -1,8 +1,6 @@
 use serde::Deserialize;
 use uuid::Uuid;
 
-pub const MAX_COUNT: u32 = 1000;
-
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Version {
@@ -22,9 +20,7 @@ pub enum Format {
 }
 
 pub fn generate(version: Version, format: Format, count: u32) -> Result<Vec<String>, String> {
-    if !(1..=MAX_COUNT).contains(&count) {
-        return Err(format!("A quantidade deve ficar entre 1 e {MAX_COUNT}."));
-    }
+    crate::check_count(count)?;
     // Nó aleatório com o bit de multicast (RFC 9562), para não expor o MAC da máquina.
     let mut node = [0u8; 6];
     node.copy_from_slice(&Uuid::new_v4().as_bytes()[10..]);
@@ -51,6 +47,7 @@ pub fn generate(version: Version, format: Format, count: u32) -> Result<Vec<Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::MAX_COUNT;
     use std::collections::HashSet;
 
     #[test]

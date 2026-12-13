@@ -29,6 +29,7 @@ function View({ mode = "format", setMode }: ViewProps) {
 export const json: Tool = {
   id: "json",
   name: "JSON",
+  icon: "braces",
   description: "Formatar, minificar e validar",
   group: "Converter",
   keywords: ["validar"],

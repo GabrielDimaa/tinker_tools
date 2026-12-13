@@ -34,6 +34,7 @@ function View({ mode = "encode", setMode }: ViewProps) {
 export const base64: Tool = {
   id: "base64",
   name: "Base64",
+  icon: "swap",
   description: "Codificar e decodificar texto",
   group: "Converter",
   keywords: ["b64"],

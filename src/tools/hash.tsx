@@ -37,6 +37,7 @@ function View() {
 export const hash: Tool = {
   id: "hash",
   name: "Hash",
+  icon: "fingerprint",
   description: "MD5, SHA-1, SHA-256 e SHA-512",
   group: "Gerar",
   keywords: ["md5", "sha1", "sha-1", "sha256", "sha-256", "sha512", "sha-512", "checksum"],

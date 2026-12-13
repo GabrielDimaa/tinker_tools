@@ -4,9 +4,9 @@ import { Segmented } from "../ui/Segmented.tsx";
 import type { Tool, ViewProps } from "./types.ts";
 
 const THEMES = [
-  ["system", "Do sistema"],
-  ["light", "Claro"],
-  ["dark", "Escuro"],
+  ["system", "Do sistema", "monitor"],
+  ["light", "Claro", "sun"],
+  ["dark", "Escuro", "moon"],
 ] as const;
 
 function View({ open }: ViewProps) {
@@ -32,6 +32,7 @@ function View({ open }: ViewProps) {
 export const settings: Tool = {
   id: "settings",
   name: "Configurações",
+  icon: "gear",
   description: "Tema do app",
   footer: true,
   keywords: ["tema", "claro", "escuro", "dark", "settings", "preferências"],

@@ -37,6 +37,7 @@ function View({ mode = "format", setMode }: ViewProps) {
 export const sql: Tool = {
   id: "sql",
   name: "SQL",
+  icon: "database",
   description: "Formatar e minificar consultas",
   group: "Converter",
   keywords: ["query", "postgres", "sqlserver"],

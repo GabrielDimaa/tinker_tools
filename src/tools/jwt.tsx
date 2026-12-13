@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { InputPane, OutputPane } from "../ui/Panes.tsx";
 import { useCommand } from "../useCommand.ts";
 import { describeTime } from "./jwt-time.ts";
+import { ErrorMessage } from "../ui/ErrorMessage.tsx";
 import type { Tool } from "./types.ts";
 
 type Jwt = Record<"header" | "payload", string> &
@@ -24,9 +25,9 @@ function View() {
     <>
       <InputPane label="Token" value={token} onChange={setToken} placeholder="eyJhbGciOi..." />
       {error && (
-        <p role="alert" className="error">
+        <ErrorMessage>
           {error}
-        </p>
+        </ErrorMessage>
       )}
       {data && (
         <>
@@ -63,6 +64,7 @@ const Fact = ({ name, value }: { name: string; value: string }) => (
 export const jwt: Tool = {
   id: "jwt",
   name: "JWT",
+  icon: "key",
   description: "Decodificar header, payload e expiração",
   group: "Converter",
   keywords: ["token", "bearer", "decode", "decodificar"],
