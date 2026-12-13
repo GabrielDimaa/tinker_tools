@@ -1,6 +1,5 @@
 //! Diário: commits do usuário nos repositórios locais.
-use crate::process::{command, run, stderr};
-use crate::pulls::gh;
+use crate::process::{browse, command, run, stderr};
 use serde::Serialize;
 use std::{
     collections::HashSet,
@@ -265,7 +264,7 @@ pub fn open(repo: &str, hash: &str) -> Result<(), String> {
     if !is_github_repo(repo) || hash.len() < 40 || !hash.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err("O endereço do commit é inválido.".into());
     }
-    gh(&["browse", hash, "-R", &format!("github.com/{repo}")]).map(drop)
+    browse(&format!("https://github.com/{repo}/commit/{hash}"))
 }
 
 #[cfg(test)]

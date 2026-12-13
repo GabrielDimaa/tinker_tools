@@ -2,11 +2,13 @@
 
 Canivete suíço local para desenvolvedores. O que você cola fica na sua máquina.
 
+> **Este app foi 100% vibe codado com o [Claude](https://claude.com/claude-code).** Eu não escrevi o código: dei as ideias, tomei as decisões e pedi os ajustes. O código, os testes, o logo e a documentação foram feitos pelo Claude. Leve isso em conta antes de usar ou contribuir.
+
 **Hoje:** Início com seus pull requests e commits, UUID, dados brasileiros (CPF, CNPJ alfanumérico, inscrição estadual, CNH, NF-e, telefone, e-mail e outros), hash, Base64, JWT, JSON, SQL, comparador de payloads e MockServer, com busca rápida por `Ctrl+K`.
 
 ## Início
 
-- **Pull requests:** vêm do GitHub pelo [gh](https://cli.github.com), que precisa estar instalado e com login (`gh auth login`). O app nunca vê o seu token. A consulta roda ao abrir e a cada 15 minutos, e o app notifica quando surge uma revisão para você ou quando um PR seu completa 3 dias parado.
+- **Pull requests:** vêm do GitHub pelo [gh](https://cli.github.com), que precisa estar instalado e com login (`gh auth login`). O resto do app funciona sem ele. O app nunca vê o seu token. A consulta roda ao abrir e a cada 15 minutos, e o app notifica quando surge uma revisão para você ou quando um PR seu completa 3 dias parado.
 - **Diário:** lê, com o git da máquina, os seus commits em todos os repositórios que encontrar nos discos locais (no Linux e no macOS, na sua pasta de usuário). Os seus são os que têm o `user.email` do git, mais os feitos pelo site do GitHub com o seu `user.name`. "Copiar resumo" gera um Markdown por repositório e tipo de commit.
 
 ## MockServer
@@ -17,16 +19,37 @@ Responde às rotas que você cadastrar e guarda na memória as últimas 200 requ
 - **Webhooks da internet:** "Criar URL pública" usa o [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/), que precisa estar instalado. Enquanto ela existir, qualquer pessoa com o endereço alcança o MockServer e o tráfego passa pela Cloudflare. Se você já usa outro túnel, como o ngrok, cole a URL em Configurar.
 - **Regras:** ficam em `mock-server.json`, na pasta de configuração do app, em texto puro. Não coloque tokens reais nelas.
 
-## Desenvolver
+## Rodar em desenvolvimento
 
-Precisa de Node 22.18+, Rust e os [pré-requisitos do Tauri](https://v2.tauri.app/start/prerequisites/).
+1. Instale o [Node](https://nodejs.org) 22.18 ou mais novo, o [Rust](https://rustup.rs) e os [pré-requisitos do Tauri](https://v2.tauri.app/start/prerequisites/) para o seu sistema.
+2. Baixe o projeto e instale as dependências:
+   ```sh
+   git clone https://github.com/GabrielDimaa/tinker_tools.git
+   cd tinker_tools
+   npm install
+   ```
+3. Abra o app:
+   ```sh
+   npm run app
+   ```
+
+A primeira vez demora alguns minutos, porque o Rust compila todas as dependências. Depois disso, mudanças em `src` aparecem na hora, e mudanças em Rust recompilam e reabrem o app. Ele usa o mesmo arquivo de regras do MockServer que o app instalado.
+
+O `git`, o `gh` e o `cloudflared` só são necessários para o Diário, os pull requests e a URL pública do MockServer.
 
 | Comando | O que faz |
 |---|---|
-| `npm install` | Instala as dependências |
-| `npm run app` | Abre o app em modo de desenvolvimento |
-| `npm test` e `cargo test` | Rodam os testes |
+| `npm test` | Roda os testes da interface |
+| `npm run build` e depois `cargo test --workspace` | Rodam os testes em Rust, que precisam da interface gerada |
 | `npm run app:build` | Gera o instalador em `target/release/bundle` |
+
+## Publicar uma versão
+
+1. Mude `version` em `src-tauri/Cargo.toml`, rode `cargo check` para atualizar o `Cargo.lock`, faça o commit e envie.
+2. No GitHub, abra Releases > Draft a new release, crie a tag com o mesmo número (`v0.1.0`), escreva as notas e publique.
+3. O GitHub gera os instaladores de Windows, Linux (`.deb` e `.AppImage`) e macOS e os anexa à release em alguns minutos. Acompanhe em Actions.
+
+Os instaladores não têm assinatura paga, então o Windows e o macOS avisam que o autor é desconhecido. No macOS, libere em Ajustes do Sistema > Privacidade e Segurança > Abrir Mesmo Assim.
 
 ## Criar uma ferramenta
 

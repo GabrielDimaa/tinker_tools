@@ -161,6 +161,8 @@ main > .pane { flex: 0 0 180px; }
 .about small { color: var(--muted); font-size: 13px; font-weight: 400; }
 .about ol { display: grid; gap: 10px; padding-left: 20px; }
 .about li i { color: var(--muted); }
+.about figure { align-items: center; display: flex; gap: 16px; margin: 0; }
+.about img { flex: none; }
 
 /* Início */
 .subtitle { display: flex; justify-content: space-between; margin-top: -20px; }

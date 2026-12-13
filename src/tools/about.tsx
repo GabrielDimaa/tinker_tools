@@ -1,5 +1,6 @@
 import { getVersion } from "@tauri-apps/api/app";
 import { useEffect, useState } from "react";
+import logo from "../../src-tauri/icon.svg";
 import type { Tool } from "./types.ts";
 
 function View() {
@@ -17,25 +18,22 @@ function View() {
         <li>
           <i>substantivo.</i> Funileiro ambulante; quem conserta panelas, tachos e o que mais aparecer.
         </li>
-        <li>
-          <i>verbo.</i> Fuçar em algo até funcionar, com mais curiosidade do que manual.
+	<li>
+          <i>substantivo.</i> Latoeiro; produz e conserta artefatos metálicos trabalhando sobretudo com lata, folha de flandres e latão.
+        </li>
+	<li>
+          <i>substantivo.</i> Remendão; mente aberta para fazer gambiarras com fita.
         </li>
         <li>
           <i>verbo.</i> Consertar o que não estava quebrado e, horas depois, consertar o conserto.
         </li>
-        <li>
-          <i>verbo.</i> Resolver um bug sem saber como e não encostar mais no arquivo, por respeito.
-        </li>
-        <li>
-          <i>verbo.</i> Trocar uma linha "rapidinho" às 17h58 de uma sexta-feira.
-        </li>
-        <li>
-          <i>verbo.</i> Automatizar em seis horas uma tarefa de cinco minutos que acontece uma vez por ano.
-        </li>
-        <li>
-          <i>verbo.</i> Criar mais uma ferramenta porque as outras doze não eram bem assim. Ver: este app.
-        </li>
       </ol>
+      <figure>
+        <img src={logo} alt="Logo do Tinker Tools: uma almotolia" width="64" height="64" />
+        <figcaption>
+          <b>O logo é uma almotolia</b>, a latinha de óleo do funileiro. Serve para tudo o que range ou emperra.
+        </figcaption>
+      </figure>
       <p className="note">Tinker Tools {version}. Tudo o que você cola aqui fica na sua máquina.</p>
     </article>
   );

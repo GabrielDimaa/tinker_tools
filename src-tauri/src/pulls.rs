@@ -1,5 +1,5 @@
 //! Pull requests pelo `gh`, que já guarda o login no cofre do sistema: o app nunca vê o token.
-use crate::process::{command, run, stderr};
+use crate::process::{browse, command, run, stderr};
 use serde::{Deserialize, Serialize};
 
 const QUERY: &str = r#"
@@ -60,10 +60,10 @@ pub fn open(url: &str) -> Result<(), String> {
     if !url.starts_with("https://") {
         return Err("O endereço do pull request é inválido.".into());
     }
-    gh(&["pr", "view", "--web", "--", url]).map(drop)
+    browse(url)
 }
 
-pub fn gh(args: &[&str]) -> Result<Vec<u8>, String> {
+fn gh(args: &[&str]) -> Result<Vec<u8>, String> {
     let mut command = command("gh");
     command.args(args).envs([
         ("GH_PROMPT_DISABLED", "1"),
