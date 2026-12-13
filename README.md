@@ -2,7 +2,7 @@
 
 Canivete suíço local para desenvolvedores. O que você cola fica na sua máquina.
 
-> **Este app foi 100% vibe codado com o [Claude](https://claude.com/claude-code).** Eu não escrevi o código: dei as ideias, tomei as decisões e pedi os ajustes. O código, os testes, o logo e a documentação foram feitos pelo Claude. Leve isso em conta antes de usar ou contribuir.
+> **Este app foi 100% vibe codado com o [Claude](https://claude.com/claude-code).** O código, os testes, o logo e a documentação foram feitos pelo Claude. Leve isso em conta antes de usar ou contribuir.
 
 **Hoje:** Início com seus pull requests e commits, UUID, dados brasileiros (CPF, CNPJ alfanumérico, inscrição estadual, CNH, NF-e, telefone, e-mail e outros), hash, Base64, JWT, JSON, SQL, comparador de payloads e MockServer, com busca rápida por `Ctrl+K`.
 
