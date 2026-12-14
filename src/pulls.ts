@@ -19,7 +19,9 @@ export async function refreshPulls() {
   if (state.loading) return;
   set({ loading: true });
   try {
-    const pulls = await invoke<Pulls>("pulls_fetch");
+    const pulls = await invoke<Pulls>("pulls_fetch", {
+      mergedSince: new Date(new Date().setHours(0, 0, 0, 0)).toISOString(),
+    });
     const now = new Date();
     const news = state.pulls && state.checkedAt && describeNews(state.pulls, state.checkedAt, pulls, now);
     set({ pulls, checkedAt: now, error: undefined });

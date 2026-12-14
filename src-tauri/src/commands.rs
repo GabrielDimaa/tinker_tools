@@ -159,8 +159,8 @@ pub fn journal_read(app: AppHandle, since: i64, until: i64) -> Result<Journal, S
 }
 
 #[tauri::command(async)]
-pub fn pulls_fetch() -> Result<Pulls, String> {
-    pulls::fetch()
+pub fn pulls_fetch(merged_since: &str) -> Result<Pulls, String> {
+    pulls::fetch(merged_since)
 }
 
 #[tauri::command(async)]

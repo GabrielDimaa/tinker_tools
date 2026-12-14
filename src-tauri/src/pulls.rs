@@ -3,13 +3,14 @@ use crate::process::{browse, command, run, stderr};
 use serde::{Deserialize, Serialize};
 
 const QUERY: &str = r#"
-query {
+query($merged: String!) {
   review: search(type: ISSUE, first: 50, query: "is:pr is:open archived:false draft:false review-requested:@me sort:created-asc") { ...list }
-  mine: search(type: ISSUE, first: 50, query: "is:pr is:open archived:false draft:false review:none author:@me sort:updated-asc") { ...list }
+  mine: search(type: ISSUE, first: 50, query: "is:pr is:open archived:false draft:false author:@me sort:updated-asc") { ...list }
+  merged: search(type: ISSUE, first: 50, query: $merged) { ...list }
 }
 fragment list on SearchResultItemConnection {
   issueCount
-  nodes { ... on PullRequest { title url number createdAt updatedAt repository { name } } }
+  nodes { ... on PullRequest { title url number createdAt updatedAt mergedAt reviewDecision repository { name } } }
 }"#;
 
 #[derive(Deserialize)]
@@ -21,8 +22,10 @@ struct Response {
 pub struct Pulls {
     /// Aguardando a revisão do usuário.
     pub review: List,
-    /// Do usuário, ainda sem revisão.
+    /// Do usuário, abertos.
     pub mine: List,
+    /// Do usuário, com merge desde o instante pedido.
+    pub merged: List,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -42,6 +45,9 @@ pub struct Pull {
     pub number: u64,
     pub created_at: String,
     pub updated_at: String,
+    pub merged_at: Option<String>,
+    /// `APPROVED`, `CHANGES_REQUESTED`, `REVIEW_REQUIRED` ou nada, se a revisão não for obrigatória.
+    pub review_decision: Option<String>,
     pub repository: Repository,
 }
 
@@ -50,8 +56,16 @@ pub struct Repository {
     pub name: String,
 }
 
-pub fn fetch() -> Result<Pulls, String> {
-    let output = gh(&["api", "graphql", "-f", &format!("query={QUERY}")])?;
+/// `merged_since` é a meia-noite local, em ISO 8601.
+pub fn fetch(merged_since: &str) -> Result<Pulls, String> {
+    let output = gh(&[
+        "api",
+        "graphql",
+        "-f",
+        &format!("query={QUERY}"),
+        "-f",
+        &format!("merged=is:pr is:merged author:@me merged:>={merged_since} sort:updated-desc"),
+    ])?;
     parse(&output)
 }
 
@@ -96,7 +110,9 @@ mod tests {
     fn reads_the_gh_answer() {
         let json = r#"{"data":{"review":{"issueCount":61,"nodes":[{"title":"Corrige \"x\"","url":"https://github.com/a/b/pull/7",
             "number":7,"createdAt":"2026-12-08T19:07:37Z","updatedAt":"2026-12-09T19:07:37Z","repository":{"name":"b"}}]},
-            "mine":{"issueCount":0,"nodes":[]}}}"#;
+            "mine":{"issueCount":0,"nodes":[]},"merged":{"issueCount":1,"nodes":[{"title":"y","url":"https://github.com/a/b/pull/6",
+            "number":6,"createdAt":"2026-12-08T19:07:37Z","updatedAt":"2026-12-09T19:07:37Z","mergedAt":"2026-12-09T19:07:37Z",
+            "reviewDecision":"APPROVED","repository":{"name":"b"}}]}}}"#;
         let pulls = parse(json.as_bytes()).unwrap();
         assert_eq!(
             (pulls.review.total, pulls.review.items.len(), pulls.mine.total),
@@ -105,6 +121,12 @@ mod tests {
         let sent = serde_json::to_value(&pulls).unwrap();
         assert_eq!(sent["review"]["items"][0]["createdAt"], "2026-12-08T19:07:37Z");
         assert_eq!(sent["review"]["items"][0]["repository"]["name"], "b");
+        assert_eq!(
+            sent["review"]["items"][0]["reviewDecision"],
+            serde_json::Value::Null
+        );
+        assert_eq!(sent["merged"]["items"][0]["reviewDecision"], "APPROVED");
+        assert_eq!(sent["merged"]["items"][0]["mergedAt"], "2026-12-09T19:07:37Z");
         assert!(parse(b"{}").is_err());
     }
 

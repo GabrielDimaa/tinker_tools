@@ -1,10 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useState } from "react";
-import { type Pull, type PullList, ago } from "../pulls-news.ts";
+import { type ReactNode, useEffect, useState } from "react";
+import { type Pull, type PullList, type Status, ago, groupMine, status } from "../pulls-news.ts";
 import { refreshPulls, usePulls } from "../pulls.ts";
 import { CopyButton } from "../ui/CopyButton.tsx";
 import { ErrorMessage } from "../ui/ErrorMessage.tsx";
-import { Icon } from "../ui/Icon.tsx";
+import { Icon, type IconName } from "../ui/Icon.tsx";
 import { Segmented } from "../ui/Segmented.tsx";
 import { useCommand } from "../useCommand.ts";
 import { type Journal, type Period, range, summarize, when } from "./journal.ts";
@@ -33,6 +33,8 @@ function View() {
     invoke(command, args).catch((e) => setOpenError(String(e)));
   };
 
+  const mine = groupMine(pulls?.mine.items ?? []);
+  const oldest = pulls?.review.items[0];
   const date = now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
   return (
     <>
@@ -55,15 +57,18 @@ function View() {
           <PullColumn
             title="Aguardando sua revisão"
             list={pulls.review}
-            summary={(time) => `O mais antigo está aberto ${time}`}
+            // O GitHub devolve os mais antigos primeiro.
+            summary={oldest && `O mais antigo está aberto ${ago(oldest.createdAt, now)}`}
             age={(p) => ago(p.createdAt, now)}
             onOpen={(url) => open("pulls_open", { url })}
           />
           <PullColumn
-            title="Seus, sem revisão"
-            list={pulls.mine}
-            summary={(time) => `O mais parado está assim ${time}`}
-            age={(p) => ago(p.updatedAt, now)}
+            title="Seus pull requests"
+            list={{ ...pulls.mine, items: mine.items }}
+            merged={pulls.merged.items}
+            summary={mine.summary}
+            age={(p) => ago(p.mergedAt ?? p.updatedAt, now)}
+            label={(p) => <StatusLabel {...STATUS[status(p)]} />}
             onOpen={(url) => open("pulls_open", { url })}
           />
         </div>
@@ -76,44 +81,63 @@ function View() {
 // Com mais do que isto, o Diário sairia da tela.
 const SHORT_LIST = 4;
 
+const STATUS: Record<Status, StatusProps> = {
+  changes: { text: "Mudanças pedidas", icon: "fileDiff" },
+  approved: { text: "Aprovado", icon: "check" },
+  waiting: { text: "Sem revisão" },
+};
+
+type StatusProps = { text: string; icon?: IconName };
+
+const StatusLabel = ({ text, icon }: StatusProps) => (
+  <b className={icon}>
+    {icon && <Icon name={icon} />}
+    {text}
+  </b>
+);
+
 type PullColumnProps = {
   title: string;
   list: PullList;
-  summary: (oldest: string) => string;
+  merged?: Pull[];
+  summary?: string;
   age: (p: Pull) => string;
+  label?: (p: Pull) => ReactNode;
   onOpen: (url: string) => void;
 };
 
-function PullColumn({ title, list, summary, age, onOpen }: PullColumnProps) {
+function PullColumn({ title, list, merged = [], summary, age, label, onOpen }: PullColumnProps) {
   const [expanded, setExpanded] = useState(false);
   const { items, total } = list;
   const hidden = items.length - SHORT_LIST;
+  const row = (p: Pull) => (
+    <li key={p.url} className={p.mergedAt ? "merged" : undefined}>
+      <button
+        onClick={() => onOpen(p.url)}
+        title={p.mergedAt ? "Merge feito hoje\nAbrir no navegador" : "Abrir no navegador"}
+      >
+        <Icon name={p.mergedAt ? "merge" : "pullRequest"} />
+        <span>
+          {p.title}
+          <small>
+            {p.repository.name} #{p.number}
+            {label && !p.mergedAt && <> · {label(p)}</>}
+          </small>
+        </span>
+        <small>{age(p)}</small>
+        <Icon name="externalLink" />
+      </button>
+    </li>
+  );
 
   return (
     <section>
       <header>
         <strong>{total}</strong>
         <h2>{title}</h2>
-        {/* O GitHub devolve os mais antigos primeiro. */}
-        <p className="note">{items.length ? summary(age(items[0])) : "Nenhum."}</p>
+        <p className="note">{summary || (merged.length ? "Nenhum aberto." : "Nenhum.")}</p>
       </header>
-      <ul>
-        {items.slice(0, expanded ? undefined : SHORT_LIST).map((p) => (
-          <li key={p.url}>
-            <button onClick={() => onOpen(p.url)} title="Abrir no navegador">
-              <Icon name="pullRequest" />
-              <span>
-                {p.title}
-                <small>
-                  {p.repository.name} #{p.number}
-                </small>
-              </span>
-              <small>{age(p)}</small>
-              <Icon name="externalLink" />
-            </button>
-          </li>
-        ))}
-      </ul>
+      <ul>{items.slice(0, expanded ? undefined : SHORT_LIST).map(row)}</ul>
       {hidden > 0 && (
         <button className="link" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
           <Icon name="chevronDown" />
@@ -121,6 +145,7 @@ function PullColumn({ title, list, summary, age, onOpen }: PullColumnProps) {
         </button>
       )}
       {expanded && total > items.length && <p className="note">Mostrando os {items.length} mais antigos.</p>}
+      {merged.length > 0 && <ul>{merged.map(row)}</ul>}
     </section>
   );
 }
