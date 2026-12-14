@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Palette } from "./Palette.tsx";
+import { UpdateBanner } from "./UpdateBanner.tsx";
 import { watchPulls } from "./pulls.ts";
 import { footerTools, groups, tools } from "./tools/index.ts";
 import { Icon } from "./ui/Icon.tsx";
@@ -78,6 +79,7 @@ export function App() {
 
   return (
     <div className="app">
+      <UpdateBanner />
       <nav aria-label="Ferramentas">
         <strong>Tinker Tools</strong>
         <button className="search" onClick={openPalette}>

@@ -5,6 +5,7 @@ mod commands;
 mod journal;
 mod process;
 mod pulls;
+mod update;
 
 use tauri::{Manager, RunEvent};
 use tinker_mock::MockServer;
@@ -19,6 +20,7 @@ fn main() {
     }
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             app.manage(MockServer::open(
                 app.path().app_config_dir()?.join("mock-server.json"),
@@ -56,6 +58,8 @@ fn main() {
             commands::pulls_fetch,
             commands::pulls_open,
             commands::notify,
+            commands::update_check,
+            commands::update_install,
         ])
         .build(tauri::generate_context!())
         .expect("falha ao iniciar o Tinker Tools")

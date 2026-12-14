@@ -16,6 +16,13 @@
       "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; font-src 'self' data:; img-src 'self' data:; style-src 'self' 'unsafe-inline'"
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEVCNTgzMDhGQUVDNENFRDgKUldUWXpzU3VqekJZNndJa2QxdFhic2hDb0pQZDRjSHJjWmlPdVcvOHZPNGxpRVpFYnlSclljcjcK",
+      "endpoints": ["https://github.com/GabrielDimaa/tinker_tools/releases/latest/download/latest.json"],
+      "requireSignedVersion": true
+    }
+  },
   "bundle": {
     "active": true,
     "targets": ["nsis", "app", "dmg", "deb", "appimage"],

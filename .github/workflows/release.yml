@@ -25,7 +25,8 @@ jobs:
           # Um instalador só para Intel e Apple Silicon.
           - os: macos-latest
             args: --target universal-apple-darwin
-            files: target/universal-apple-darwin/release/bundle/dmg/*.dmg
+            # O .dmg é para instalar, e o .app.tar.gz, para o app se atualizar.
+            files: target/universal-apple-darwin/release/bundle/dmg/*.dmg target/universal-apple-darwin/release/bundle/macos/*.app.tar.gz
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -43,6 +44,31 @@ jobs:
       - if: runner.os == 'macOS'
         run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
       - run: npm ci
-      - run: npx tauri build ${{ matrix.args }}
+      - name: Gera e assina
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          npx tauri build --config '{"bundle":{"createUpdaterArtifacts":true}}' ${{ matrix.args }} 2>&1 | tee build.log
+          # O Tauri só avisa, mas com a chave trocada os apps instalados recusariam a atualização.
+          if grep -q 'does not match the public key' build.log; then exit 1; fi
       - run: cargo test --workspace --locked
       - run: gh release upload "$TAG" ${{ matrix.files }} --clobber
+      - uses: actions/upload-artifact@v7
+        with:
+          name: assinaturas-${{ matrix.os }}
+          path: target/**/bundle/**/*.sig
+          if-no-files-found: error
+          overwrite: true
+
+  # Por último: é este arquivo que faz o app oferecer a atualização, então todos os instaladores já precisam existir.
+  atualizador:
+    needs: instalador
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: assinaturas
+      - run: node .github/latest.mjs assinaturas > latest.json
+      - run: gh release upload "$TAG" latest.json --clobber

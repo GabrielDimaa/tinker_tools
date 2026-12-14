@@ -121,7 +121,10 @@ function PullColumn({ title, list, merged = [], summary, age, label, onOpen }: P
           {p.title}
           <small>
             {p.repository.name} #{p.number}
-            {label && !p.mergedAt && <> · {label(p)}</>}
+            {label && !p.mergedAt && <> · {label(p)}</>} ·{" "}
+            <b title="Linhas adicionadas e removidas">
+              <ins>+{p.additions.toLocaleString("pt-BR")}</ins> <del>−{p.deletions.toLocaleString("pt-BR")}</del>
+            </b>
           </small>
         </span>
         <small>{age(p)}</small>

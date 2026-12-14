@@ -2,8 +2,9 @@
 use crate::{
     journal::{self, Journal},
     pulls::{self, Pulls},
+    update,
 };
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager, State, ipc::Channel};
 use tauri_plugin_notification::NotificationExt;
 use tinker_core::{
     base64,
@@ -181,4 +182,14 @@ pub fn notify(app: AppHandle, title: &str, body: &str) -> Result<(), String> {
         .body(body)
         .show()
         .map_err(|e| e.to_string())
+}
+
+#[tauri::command(async)]
+pub async fn update_check(app: AppHandle) -> Result<Option<String>, String> {
+    update::check(app).await
+}
+
+#[tauri::command(async)]
+pub async fn update_install(app: AppHandle, progress: Channel<u64>) -> Result<(), String> {
+    update::install(app, progress).await
 }

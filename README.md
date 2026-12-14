@@ -19,6 +19,10 @@ Responde às rotas que você cadastrar e guarda na memória as últimas 200 requ
 - **Webhooks da internet:** "Criar URL pública" usa o [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/), que precisa estar instalado. Enquanto ela existir, qualquer pessoa com o endereço alcança o MockServer e o tráfego passa pela Cloudflare. Se você já usa outro túnel, como o ngrok, cole a URL em Configurar.
 - **Regras:** ficam em `mock-server.json`, na pasta de configuração do app, em texto puro. Não coloque tokens reais nelas.
 
+## Atualizações
+
+Ao abrir e a cada 2 horas, o app consulta a última release no GitHub. Se houver versão nova, uma faixa no topo oferece a atualização: ele baixa, confere a assinatura, instala e reabre. Nada do que você cola é enviado. No Linux, o `.deb` pede a senha de administrador, e o AppImage não.
+
 ## Rodar em desenvolvimento
 
 1. Instale o [Node](https://nodejs.org) 22.18 ou mais novo, o [Rust](https://rustup.rs) e os [pré-requisitos do Tauri](https://v2.tauri.app/start/prerequisites/) para o seu sistema.
@@ -47,7 +51,15 @@ O `git`, o `gh` e o `cloudflared` só são necessários para o Diário, os pull 
 
 1. Mude `version` em `src-tauri/Cargo.toml`, rode `cargo check` para atualizar o `Cargo.lock`, faça o commit e envie.
 2. No GitHub, abra Releases > Draft a new release, crie a tag com o mesmo número (`v0.1.0`), escreva as notas e publique.
-3. O GitHub gera os instaladores de Windows, Linux (`.deb` e `.AppImage`) e macOS e os anexa à release em alguns minutos. Acompanhe em Actions.
+3. O GitHub gera os instaladores de Windows, Linux (`.deb` e `.AppImage`) e macOS e os anexa à release em cerca de 15 minutos. Acompanhe em Actions. O último arquivo enviado é o `latest.json`, que faz os apps instalados oferecerem a atualização.
+
+Antes da primeira versão com atualização automática, crie a chave que assina os instaladores:
+
+1. Rode `npx tauri signer generate -w ../tinker-tools.key`, que grava a chave fora do projeto, e escolha uma senha.
+2. Copie o conteúdo de `tinker-tools.key.pub` para `plugins.updater.pubkey`, em `src-tauri/tauri.conf.json`.
+3. No GitHub, em Settings > Secrets and variables > Actions, crie `TAURI_SIGNING_PRIVATE_KEY`, com o conteúdo de `tinker-tools.key`, e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, com a senha.
+
+**Guarde uma cópia da chave e da senha.** Sem elas, os apps já instalados não aceitam mais atualizações.
 
 Os instaladores não têm assinatura paga, então o Windows e o macOS avisam que o autor é desconhecido. No macOS, libere em Ajustes do Sistema > Privacidade e Segurança > Abrir Mesmo Assim.
 

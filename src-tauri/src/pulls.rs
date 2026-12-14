@@ -10,7 +10,7 @@ query($merged: String!) {
 }
 fragment list on SearchResultItemConnection {
   issueCount
-  nodes { ... on PullRequest { title url number createdAt updatedAt mergedAt reviewDecision repository { name } } }
+  nodes { ... on PullRequest { title url number createdAt updatedAt mergedAt reviewDecision additions deletions repository { name } } }
 }"#;
 
 #[derive(Deserialize)]
@@ -48,6 +48,8 @@ pub struct Pull {
     pub merged_at: Option<String>,
     /// `APPROVED`, `CHANGES_REQUESTED`, `REVIEW_REQUIRED` ou nada, se a revisão não for obrigatória.
     pub review_decision: Option<String>,
+    pub additions: u32,
+    pub deletions: u32,
     pub repository: Repository,
 }
 
@@ -109,10 +111,10 @@ mod tests {
     #[test]
     fn reads_the_gh_answer() {
         let json = r#"{"data":{"review":{"issueCount":61,"nodes":[{"title":"Corrige \"x\"","url":"https://github.com/a/b/pull/7",
-            "number":7,"createdAt":"2026-12-08T19:07:37Z","updatedAt":"2026-12-09T19:07:37Z","repository":{"name":"b"}}]},
+            "number":7,"createdAt":"2026-12-08T19:07:37Z","updatedAt":"2026-12-09T19:07:37Z","additions":436,"deletions":0,"repository":{"name":"b"}}]},
             "mine":{"issueCount":0,"nodes":[]},"merged":{"issueCount":1,"nodes":[{"title":"y","url":"https://github.com/a/b/pull/6",
             "number":6,"createdAt":"2026-12-08T19:07:37Z","updatedAt":"2026-12-09T19:07:37Z","mergedAt":"2026-12-09T19:07:37Z",
-            "reviewDecision":"APPROVED","repository":{"name":"b"}}]}}}"#;
+            "reviewDecision":"APPROVED","additions":436,"deletions":0,"repository":{"name":"b"}}]}}}"#;
         let pulls = parse(json.as_bytes()).unwrap();
         assert_eq!(
             (pulls.review.total, pulls.review.items.len(), pulls.mine.total),
@@ -127,6 +129,8 @@ mod tests {
         );
         assert_eq!(sent["merged"]["items"][0]["reviewDecision"], "APPROVED");
         assert_eq!(sent["merged"]["items"][0]["mergedAt"], "2026-12-09T19:07:37Z");
+        assert_eq!(sent["review"]["items"][0]["additions"], 436);
+        assert_eq!(sent["review"]["items"][0]["deletions"], 0);
         assert!(parse(b"{}").is_err());
     }
 

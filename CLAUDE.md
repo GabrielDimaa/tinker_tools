@@ -24,7 +24,7 @@ Antes de dar uma mudança como pronta, rode `cargo fmt`, o clippy, `cargo test -
 
 ## Regras que não mudam sem o dono do projeto pedir
 
-- **Ferramentas 100% locais:** nada do que o usuário cola sai da máquina. A CSP em `src-tauri/tauri.conf.json` bloqueia a rede na interface. As fontes vão embutidas.
+- **Ferramentas 100% locais:** nada do que o usuário cola sai da máquina. A CSP em `src-tauri/tauri.conf.json` bloqueia a rede na interface. As fontes vão embutidas. O app só acessa a internet para os PRs (pelo `gh`), para procurar atualizações nas releases do GitHub e para o que o usuário pedir no MockServer.
 - **Nenhuma credencial guardada:** o `gh` cuida do login no GitHub e o app nunca vê o token. Se um dia o app precisar guardar um segredo, ele vai no cofre do sistema operacional, nunca em texto puro.
 - **O log do MockServer fica só na memória**, porque as requisições podem trazer tokens.
 - **Instalador leve** (cerca de 2 MB no Windows). Pense duas vezes antes de incluir uma dependência.
@@ -55,6 +55,7 @@ O caminho de uma ferramenta é: tela em `src/tools` → `useCommand` → `src-ta
 
 ### Pontos delicados
 
+- **Atualização (`update.rs`, `UpdateBanner.tsx`):** usa o `tauri-plugin-updater` com o TLS do sistema no Windows e no macOS, para o instalador não crescer. O `latest.json` é montado por `.github/latest.mjs` só depois de todos os instaladores. Em desenvolvimento a checagem fica desligada. Nunca troque a `pubkey` depois da primeira versão publicada com ela: os apps instalados recusariam as próximas. A chave privada é do dono do projeto e não entra no repositório.
 - **Diário (`journal.rs`):** procura repositórios sozinho, sem configuração. Faz poucas chamadas ao `git` de propósito, porque abrir processos no Windows é lento. Um commit só ganha link se já foi enviado ao GitHub.
 - **MockServer:** se o arquivo de configuração existir mas não puder ser lido, o app não salva por cima dele. Por padrão, o servidor só aceita conexões da própria máquina.
 - **Documentos brasileiros (`crates/core/src/br`):** um documento novo entra no enum `Doc` e em `generate_one`, `inspect` e `mask`. Inclua-o também na lista `ALL` dos testes. O CNPJ pode ter letras.
@@ -94,8 +95,8 @@ No fim, apague as pastas `io.github.gabrieldimaa.tinker-tools-teste` de `%APPDAT
 Remova cada item quando for resolvido.
 
 **Nunca testado**
-- O app em Linux e macOS, e o workflow `release.yml`.
-- A instalação pelo instalador.
+- O app em Linux e macOS. O build e os testes em Rust passam nos dois pelo `release.yml`.
+- A atualização automática em Linux e macOS, e a partir de uma release real. No Windows, foi testada com um servidor local.
 - O MockServer acessado por um container. O teste foi adiado pelo dono do projeto.
 - O túnel com o `cloudflared` de verdade.
 

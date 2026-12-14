@@ -12,6 +12,8 @@ const pull = (title: string, idleHours = 0, reviewDecision: string | null = null
   updatedAt: minus(idleHours).toISOString(),
   mergedAt: null,
   reviewDecision,
+  additions: 1,
+  deletions: 0,
   repository: { name: "api" },
 });
 const pulls = (review: Pull[], mine: Pull[] = []) => ({

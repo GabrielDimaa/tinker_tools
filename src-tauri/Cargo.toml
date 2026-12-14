@@ -1,6 +1,6 @@
 [package]
 name = "tinker-tools"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2024"
 license = "MIT"
 
@@ -15,3 +15,14 @@ tauri = { version = "2", features = [] }
 tauri-plugin-notification = "2"
 tinker-core = { path = "../crates/core" }
 tinker-mock = { path = "../crates/mock" }
+
+# O TLS do sistema deixa o instalador menor. O `zip` abre o pacote do macOS.
+[target.'cfg(windows)'.dependencies]
+tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "system-proxy"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "system-proxy", "zip"] }
+
+# No Linux, o TLS do sistema exigiria a mesma versão do OpenSSL em toda máquina.
+[target.'cfg(target_os = "linux")'.dependencies]
+tauri-plugin-updater = "2"

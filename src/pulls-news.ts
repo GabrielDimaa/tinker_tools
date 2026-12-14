@@ -6,6 +6,8 @@ export type Pull = {
   updatedAt: string;
   mergedAt: string | null;
   reviewDecision: string | null;
+  additions: number;
+  deletions: number;
   repository: { name: string };
 };
 export type PullList = { total: number; items: Pull[] };
