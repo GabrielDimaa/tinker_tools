@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { describeRule, headersToText, textToHeaders } from "./mock-rules.ts";
+import { describeRule, headersToText, statusTone, textToHeaders } from "./mock-rules.ts";
 
 test("headers vão e voltam, com dois-pontos no valor", () => {
   const headers: [string, string][] = [
@@ -12,6 +12,15 @@ test("headers vão e voltam, com dois-pontos no valor", () => {
     ["A", "b"],
     ["sem dois pontos", ""],
   ]);
+});
+
+test("cor do status", () => {
+  assert.deepEqual(
+    [200, 299, 302, 400, 503].map((s) => statusTone(s, true)),
+    ["success", "success", "redirect", "failure", "failure"],
+  );
+  assert.equal(statusTone(404, false), "unmatched");
+  assert.equal(statusTone(null, true), "pending");
 });
 
 test("descreve a sequência de respostas", () => {

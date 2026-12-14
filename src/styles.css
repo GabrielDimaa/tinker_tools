@@ -24,6 +24,11 @@
   --danger: light-dark(#b3352d, #f0877f);
   --pull: light-dark(#1a7f37, #3fb950);
   --merged: light-dark(#8250df, #ab7df8);
+  /* Métodos HTTP, badges e sintaxe. */
+  --blue: light-dark(#0b62b8, #6cb0f5);
+  --green: light-dark(#176f31, #3fb950);
+  --amber: light-dark(#8f5600, #e3a33c);
+  --purple: light-dark(#7440cf, #b48cfa);
   --mono: "Geist Mono", ui-monospace, monospace;
 
   background: var(--window);
@@ -48,6 +53,10 @@ p:has(> .icon) { display: flex; gap: 8px; overflow-wrap: anywhere; }
 p > .icon { margin-top: 2px; }
 
 code, pre, textarea { font-family: var(--mono); }
+.code-key, .code-keyword { color: var(--blue); }
+.code-string { color: var(--green); }
+.code-number { color: var(--amber); }
+.code-literal { color: var(--purple); }
 
 /* Estrutura */
 .app { display: grid; grid-template-columns: 228px 1fr; height: 100vh; }
@@ -248,7 +257,19 @@ main > .pane { flex: 0 0 180px; }
 .mock .requests { flex: 0 1 auto; max-height: 45%; min-height: 80px; }
 .mock .requests button { font-family: var(--mono); grid-template-columns: 64px 56px 1fr auto 64px; }
 .mock .requests span:last-child { text-align: right; }
-.mock .requests .error { color: var(--danger); }
+[data-method] { --method: var(--muted); }
+[data-method="GET"] { --method: var(--blue); }
+[data-method="POST"] { --method: var(--green); }
+[data-method="PUT"] { --method: var(--amber); }
+[data-method="PATCH"] { --method: var(--accent); }
+[data-method="DELETE"] { --method: var(--danger); }
+:is([data-method="OPTIONS"], [data-method="HEAD"]) { --method: var(--purple); }
+.mock li [data-method], [data-method]:is(select, option) { color: var(--method); font-family: var(--mono); font-weight: 500; }
+.badge { background: color-mix(in srgb, currentColor 12%, var(--window)); border-radius: 5px; color: var(--muted); font-weight: 500; justify-self: end; padding: 0 7px; }
+.badge.success { color: var(--green); }
+.badge.redirect { color: var(--blue); }
+.badge.failure { color: var(--danger); }
+.badge.unmatched { color: var(--amber); }
 .mock .requests span, .mock .requests code + code { white-space: nowrap; }
 @media (width < 1100px) {
   .mock { grid-template-columns: 220px 1fr; }

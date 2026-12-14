@@ -45,8 +45,8 @@ function View() {
             <Fact name="Assinatura" value="não verificada" />
           </dl>
           <div className="panes">
-            <OutputPane label="Header" value={data.header} />
-            <OutputPane label="Payload" value={data.payload} />
+            <OutputPane label="Header" value={data.header} language="json" />
+            <OutputPane label="Payload" value={data.payload} language="json" />
           </div>
         </>
       )}

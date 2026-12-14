@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Code } from "../ui/Code.tsx";
 import { CopyButton } from "../ui/CopyButton.tsx";
 import { Segmented } from "../ui/Segmented.tsx";
 import { useCommand } from "../useCommand.ts";
@@ -9,6 +10,7 @@ import {
   type Rule,
   describeRule,
   headersToText,
+  statusTone,
   textToHeaders,
 } from "./mock-rules.ts";
 import { ErrorMessage } from "../ui/ErrorMessage.tsx";
@@ -150,7 +152,7 @@ function View() {
             {config.rules.map((rule) => (
               <li key={rule.id}>
                 <button onClick={() => setEditing(rule)}>
-                  <span>{rule.method}</span>
+                  <span data-method={rule.method}>{rule.method}</span>
                   <code>{rule.path}</code>
                   <small>{describeRule(rule)}</small>
                 </button>
@@ -183,9 +185,9 @@ function View() {
               <li key={r.id}>
                 <button aria-pressed={r.id === selected} onClick={() => setSelected(r.id)}>
                   <span>{new Date(r.time).toLocaleTimeString("pt-BR")}</span>
-                  <span>{r.method}</span>
+                  <span data-method={r.method}>{r.method}</span>
                   <code>{r.target}</code>
-                  <code className={r.status && r.status < 400 ? undefined : "error"}>{describeStatus(r)}</code>
+                  <code className={`badge ${statusTone(r.status, r.matched)}`}>{describeStatus(r)}</code>
                   <span>{r.durationMs === null ? "" : `${r.durationMs} ms`}</span>
                 </button>
               </li>
@@ -253,12 +255,8 @@ function RequestDetail({ request }: { request: Summary }) {
   const body = tab === "reply" ? data?.replyBody : data?.body;
   const pretty = useCommand<string>("json_format", body ? { text: body } : null);
 
-  const content =
-    tab === "headers"
-      ? headersToText(data?.headers ?? [])
-      : [tab === "reply" ? headersToText(data?.replyHeaders ?? []) : "", pretty.data ?? body]
-          .filter(Boolean)
-          .join("\n\n");
+  const headers = headersToText((tab === "reply" ? data?.replyHeaders : tab === "headers" ? data?.headers : []) ?? []);
+  const content = tab === "headers" ? "" : (pretty.data ?? body);
 
   const resend = async (to: string) => {
     setSending(true);
@@ -315,7 +313,14 @@ function RequestDetail({ request }: { request: Summary }) {
         </pre>
       )}
       {tab === "body" && data?.binary && <p className="note">O corpo não é texto. O reenvio usa os bytes originais.</p>}
-      {error ? <p className="error">{error}</p> : <pre tabIndex={0}>{content || "(vazio)"}</pre>}
+      {error ? <p className="error">{error}</p> : (
+        <pre tabIndex={0}>
+          {headers}
+          {headers && content && "\n\n"}
+          {content && (pretty.data ? <Code text={content} language="json" /> : content)}
+          {!headers && !content && "(vazio)"}
+        </pre>
+      )}
     </div>
   );
 }
@@ -411,9 +416,9 @@ function RuleDialog({ rule, isNew, onClose, onSave, onDelete }: RuleDialogProps)
       <div className="row">
         <label className="field">
           Método
-          <select value={method} onChange={(e) => setMethod(e.target.value)}>
+          <select data-method={method} value={method} onChange={(e) => setMethod(e.target.value)}>
             {METHODS.map((m) => (
-              <option key={m} value={m}>
+              <option key={m} value={m} data-method={m}>
                 {m === "ANY" ? "Qualquer" : m}
               </option>
             ))}

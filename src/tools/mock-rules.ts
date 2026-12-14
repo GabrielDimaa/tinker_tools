@@ -15,6 +15,10 @@ export const textToHeaders = (text: string) =>
       return at < 0 ? [line, ""] : [line.slice(0, at).trim(), line.slice(at + 1).trim()];
     });
 
+/** Cor do status no log. Sem regra fica à parte: é uma rota que faltou cadastrar, não um erro simulado. */
+export const statusTone = (status: number | null, matched: boolean) =>
+  status === null ? "pending" : !matched ? "unmatched" : status < 300 ? "success" : status < 400 ? "redirect" : "failure";
+
 const wait = (ms: number) => (ms ? ` após ${(ms / 1000).toLocaleString("pt-BR")} s` : "");
 
 /** Resumo da regra na lista: "Responde 500, depois 200 após 3 s". */

@@ -20,7 +20,7 @@ function View({ mode = "format", setMode }: ViewProps) {
       </div>
       <div className="panes">
         <InputPane label="Entrada" value={text} onChange={setText} />
-        <OutputPane label="Resultado" value={data} error={error} />
+        <OutputPane label="Resultado" value={data} error={error} language="json" />
       </div>
     </>
   );
