@@ -8,6 +8,7 @@ import { Icon, type IconName } from "../ui/Icon.tsx";
 import { Segmented } from "../ui/Segmented.tsx";
 import { useCommand } from "../useCommand.ts";
 import { type Journal, type Period, range, summarize, when } from "./journal.ts";
+import { type Entry, type History, type PullStatus, STATUS_TEXT, entries, summarizePulls } from "./pull-history.ts";
 import type { Tool } from "./types.ts";
 
 const PERIODS = [
@@ -74,7 +75,11 @@ function View() {
           />
         </div>
       )}
-      <JournalSection now={now} onOpen={(repo, hash) => open("journal_open", { repo, hash })} />
+      <JournalSection
+        now={now}
+        onOpen={(repo, hash) => open("journal_open", { repo, hash })}
+        onOpenPull={(url) => open("pulls_open", { url })}
+      />
     </>
   );
 }
@@ -163,33 +168,136 @@ function PullColumn({ title, list, merged = [], summary, age, label, onOpen }: P
   );
 }
 
-type JournalProps = { now: Date; onOpen: (repo: string, hash: string) => void };
+type JournalProps = { now: Date; onOpen: (repo: string, hash: string) => void; onOpenPull: (url: string) => void };
 
-function JournalSection({ now, onOpen }: JournalProps) {
+const VIEWS = [
+  ["commits", "Commits"],
+  ["pulls", "Pull requests"],
+] as const;
+
+const STATUS_ICON: Record<PullStatus, IconName> = {
+  open: "pullRequest",
+  approved: "pullRequest",
+  changes: "fileDiff",
+  merged: "merge",
+  closed: "pullRequest",
+};
+
+const PullStatusIcon = ({ status }: { status: PullStatus }) => (
+  <span className={`pull-status ${status}`} role="img" aria-label={STATUS_TEXT[status]} title={STATUS_TEXT[status]}>
+    <Icon name={STATUS_ICON[status]} />
+    {status === "approved" && <Icon name="check" />}
+  </span>
+);
+
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+function JournalSection({ now, onOpen, onOpenPull }: JournalProps) {
+  const [view, setView] = useState<(typeof VIEWS)[number][0]>("commits");
   const [period, setPeriod] = useState<Period>("today");
   const args = range(period, now);
   const result = useCommand<Journal>("journal_read", args, now.getTime());
-  // Ao trocar de período, os commits do anterior não podem aparecer com o título do novo.
+  const iso = { since: new Date(args.since * 1000).toISOString(), until: new Date(args.until * 1000).toISOString() };
+  const pullResult = useCommand<History>("pulls_history", view === "pulls" ? iso : null, now.getTime());
+  // Ao trocar de período, os dados do anterior não podem aparecer com o título do novo.
   const { data, error } = result.args?.since === args.since ? result : {};
-  const count = data?.repos.reduce((n, r) => n + r.commits.length, 0) ?? 0;
+  const pulls = pullResult.args?.since === iso.since ? pullResult : {};
+  const history = pulls.data && entries(pulls.data, args.since, args.until);
+  const commits = data?.repos.reduce((n, r) => n + r.commits.length, 0) ?? 0;
 
   return (
     <section className="journal">
       <header>
         <h2>Diário</h2>
+        <Segmented label="Mostrar" value={view} options={VIEWS} onChange={setView} />
         <Segmented label="Período" value={period} options={PERIODS} onChange={setPeriod} />
         <span role="status" className="note">
-          {data && (count === 1 ? "1 commit" : `${count} commits`)}
+          {view === "commits"
+            ? data && count(commits, "commit", "commits")
+            : history &&
+              `${count(history.opened.length, "aberto", "abertos")} · ${count(history.reviewed.length, "revisado", "revisados")}`}
         </span>
         <CopyButton
           label="Copiar resumo"
           className="secondary"
-          text={data && count ? summarize(data.repos, period, now) : ""}
+          text={
+            view === "commits"
+              ? data && commits
+                ? summarize(data.repos, period, now)
+                : ""
+              : history && (history.opened.length || history.reviewed.length)
+                ? summarizePulls(history.opened, history.reviewed, period, now)
+                : ""
+          }
         />
       </header>
+      {view === "pulls" ? (
+        <PullHistory history={history} error={pulls.error} period={period} onOpen={onOpenPull} />
+      ) : (
+        <CommitList data={data} error={error} period={period} onOpen={onOpen} />
+      )}
+    </section>
+  );
+}
+
+type PullHistoryProps = {
+  history?: ReturnType<typeof entries>;
+  error?: string;
+  period: Period;
+  onOpen: (url: string) => void;
+};
+
+function PullHistory({ history, error, period, onOpen }: PullHistoryProps) {
+  if (error) return <ErrorMessage>{error}</ErrorMessage>;
+  if (!history) return <p className="note">Buscando seus pull requests...</p>;
+  const groups: [string, Entry[]][] = [
+    ["Abertos por você", history.opened],
+    ["Revisados por você", history.reviewed],
+  ];
+  return (
+    <>
+      {!history.opened.length && !history.reviewed.length && (
+        <p className="note">Nenhum pull request seu neste período.</p>
+      )}
+      {groups.map(
+        ([title, list]) =>
+          list.length > 0 && (
+            <section key={title}>
+              <h3>{title}</h3>
+              <ul>
+                {list.map(({ pull, time, status }) => (
+                  <li key={pull.url}>
+                    <button onClick={() => onOpen(pull.url)} title="Abrir no navegador">
+                      <code>{when(time, period)}</code>
+                      <PullStatusIcon status={status} />
+                      <span>
+                        {pull.title}
+                        <small>
+                          {pull.repository.name} #{pull.number}
+                        </small>
+                      </span>
+                      <Icon name="externalLink" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ),
+      )}
+      {history.truncated && <p className="note">O GitHub devolve até 100 pull requests por busca. Os mais antigos ficaram de fora.</p>}
+    </>
+  );
+}
+
+type CommitListProps = { data?: Journal; error?: string; period: Period; onOpen: (repo: string, hash: string) => void };
+
+function CommitList({ data, error, period, onOpen }: CommitListProps) {
+  const commits = data?.repos.reduce((n, r) => n + r.commits.length, 0) ?? 0;
+  return (
+    <>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {!data && !error && <p className="note">Procurando seus repositórios...</p>}
-      {data && count === 0 && (
+      {data && commits === 0 && (
         <p className="note">
           {data.scanned ? "Nenhum commit seu neste período." : "Nenhum repositório git encontrado."}
         </p>
@@ -232,7 +340,7 @@ function JournalSection({ now, onOpen }: JournalProps) {
           ))}
         </details>
       )}
-    </section>
+    </>
   );
 }
 

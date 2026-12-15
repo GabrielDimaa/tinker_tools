@@ -9,7 +9,7 @@ Canivete suíço local para desenvolvedores. O que você cola fica na sua máqui
 ## Início
 
 - **Pull requests:** vêm do GitHub pelo [gh](https://cli.github.com), que precisa estar instalado e com login (`gh auth login`). O resto do app funciona sem ele. Os seus aparecem com o status da revisão (mudanças pedidas, aprovado ou sem revisão), e os que tiveram merge hoje ficam no fim, em roxo. O app nunca vê o seu token. A consulta roda ao abrir e a cada 15 minutos, e o app notifica quando surge uma revisão para você ou quando um PR seu sem revisão completa 3 dias parado.
-- **Diário:** lê, com o git da máquina, os seus commits em todos os repositórios que encontrar nos discos locais (no Linux e no macOS, na sua pasta de usuário). Os seus são os que têm o `user.email` do git, mais os feitos pelo site do GitHub com o seu `user.name`. "Copiar resumo" gera um Markdown por repositório e tipo de commit.
+- **Diário:** lê, com o git da máquina, os seus commits em todos os repositórios que encontrar nos discos locais (no Linux e no macOS, na sua pasta de usuário). Os seus são os que têm o `user.email` do git, mais os feitos pelo site do GitHub com o seu `user.name`. "Copiar resumo" gera um Markdown por repositório e tipo de commit. Em "Pull requests", mostra os PRs que você abriu e os que revisou no período, pelo `gh`.
 
 ## MockServer
 

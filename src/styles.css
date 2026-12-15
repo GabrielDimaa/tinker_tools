@@ -250,6 +250,14 @@ main > .pane { flex: 0 0 180px; }
 .journal li code { color: var(--muted); flex: none; }
 .journal li span { min-width: 0; overflow-wrap: anywhere; }
 .journal details p { overflow-wrap: anywhere; padding-top: 8px; }
+.journal li small { color: var(--muted); margin-left: 8px; white-space: nowrap; }
+.journal li .pull-status { align-items: center; display: inline-flex; flex: none; margin: 2px -10px 0 0; }
+.journal li button .pull-status .icon { color: inherit; margin: 0; }
+.journal li button .pull-status .icon + .icon { height: 12px; stroke-width: 2.5; width: 12px; }
+.pull-status.open, .pull-status.approved { color: var(--pull); }
+.pull-status.changes { color: var(--danger); }
+.pull-status.merged { color: var(--merged); }
+.pull-status.closed { color: var(--muted); }
 @media (width < 1100px) {
   .pulls { grid-template-columns: 1fr; }
   .journal section { grid-template-columns: 120px 1fr; }

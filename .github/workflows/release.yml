@@ -25,6 +25,8 @@ jobs:
           # Um instalador só para Intel e Apple Silicon.
           - os: macos-latest
             args: --target universal-apple-darwin
+            # Testa na arquitetura da máquina, uma das duas que o build universal acabou de compilar.
+            test-args: --target aarch64-apple-darwin
             # O .dmg é para instalar, e o .app.tar.gz, para o app se atualizar.
             files: target/universal-apple-darwin/release/bundle/dmg/*.dmg target/universal-apple-darwin/release/bundle/macos/*.app.tar.gz
     runs-on: ${{ matrix.os }}
@@ -52,7 +54,8 @@ jobs:
           npx tauri build --config '{"bundle":{"createUpdaterArtifacts":true}}' ${{ matrix.args }} 2>&1 | tee build.log
           # O Tauri só avisa, mas com a chave trocada os apps instalados recusariam a atualização.
           if grep -q 'does not match the public key' build.log; then exit 1; fi
-      - run: cargo test --workspace --locked
+      # Em release, reaproveita quase tudo o que o build acabou de compilar.
+      - run: cargo test --workspace --locked --release ${{ matrix.test-args }}
       - run: gh release upload "$TAG" ${{ matrix.files }} --clobber
       - uses: actions/upload-artifact@v7
         with:

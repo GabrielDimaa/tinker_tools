@@ -63,6 +63,7 @@ fn main() {
             commands::journal_open,
             commands::pulls_fetch,
             commands::pulls_open,
+            commands::pulls_history,
             commands::notify,
             commands::update_check,
             commands::update_install,
