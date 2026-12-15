@@ -13,6 +13,8 @@ use tauri_plugin_notification::NotificationExt;
 use tinker_core::notice::Notices;
 
 const ID: &str = "main";
+/// Identifica o aviso do MockServer entre as notificações do app, para o clique abrir a tela certa.
+pub const NOTICE_ID: i32 = 4010;
 static ENABLED: AtomicBool = AtomicBool::new(false);
 
 pub fn set(app: &AppHandle, enabled: bool) -> Result<(), String> {
@@ -104,5 +106,11 @@ pub fn notify(app: &AppHandle, body: String) {
         return;
     }
     // Sem permissão para notificar, a requisição continua no log.
-    let _ = app.notification().builder().title("MockServer").body(body).show();
+    let _ = app
+        .notification()
+        .builder()
+        .id(NOTICE_ID)
+        .title("MockServer")
+        .body(body)
+        .show();
 }

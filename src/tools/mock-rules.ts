@@ -1,6 +1,6 @@
 export type Reply = { status: number; headers: [string, string][]; body: string; delayMs: number };
 export type Rule = { id: string; method: string; path: string; replies: Reply[] };
-export type Config = { port: number; expose: boolean; publicUrl: string; rules: Rule[] };
+export type Config = { port: number; expose: boolean; publicUrl: string; notify: boolean; rules: Rule[] };
 
 /** Uma linha por header, no formato "Nome: valor". */
 export const headersToText = (headers: [string, string][]) => headers.map(([n, v]) => `${n}: ${v}`).join("\n");

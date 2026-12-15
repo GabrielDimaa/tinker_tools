@@ -17,7 +17,7 @@ Responde às rotas que você cadastrar e guarda na memória as últimas 200 requ
 
 - **Docker:** o container acessa `http://host.docker.internal:4010`. No Linux, suba o container com `--add-host=host.docker.internal:host-gateway` e ligue "Aceitar conexões de outras máquinas" em Configurar.
 - **Webhooks da internet:** "Criar URL pública" usa o [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/), que precisa estar instalado. Enquanto ela existir, qualquer pessoa com o endereço alcança o MockServer e o tráfego passa pela Cloudflare. Se você já usa outro túnel, como o ngrok, cole a URL em Configurar.
-- **Notificação:** com a janela escondida ou minimizada, cada requisição gera um aviso do sistema só com o método, porque o Windows guarda as notificações e o caminho pode ter segredo. Em uma rajada, sai no máximo um aviso a cada 10 segundos. Para o MockServer seguir respondendo com a janela fechada, ligue "Manter na bandeja ao fechar" em Configurações.
+- **Notificação:** com a janela escondida ou minimizada, cada requisição gera um aviso do sistema só com o método, porque o Windows guarda as notificações e o caminho pode ter segredo. Em uma rajada, sai no máximo um aviso a cada 10 segundos. Clicar no aviso abre o MockServer, e ele pode ser desligado em Configurar. Por padrão, fechar a janela deixa o app na bandeja e o MockServer respondendo; para encerrar de vez, use Sair no ícone ou desmarque "Manter na bandeja ao fechar" em Configurações.
 - **Regras:** ficam em `mock-server.json`, na pasta de configuração do app, em texto puro. Não coloque tokens reais nelas.
 
 ## Atualizações

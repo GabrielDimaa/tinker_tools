@@ -518,12 +518,13 @@ function ConfigDialog({ config, onSave, onClose }: ConfigDialogProps) {
   const [port, setPort] = useState(String(config.port));
   const [expose, setExpose] = useState(config.expose);
   const [publicUrl, setPublicUrl] = useState(config.publicUrl);
+  const [notify, setNotify] = useState(config.notify);
 
   return (
     <FormDialog
       title="Configurar MockServer"
       onClose={onClose}
-      onSubmit={() => onSave({ ...config, port: +port, expose, publicUrl: publicUrl.trim() })}
+      onSubmit={() => onSave({ ...config, port: +port, expose, publicUrl: publicUrl.trim(), notify })}
     >
       <label className="field">
         Porta
@@ -535,6 +536,14 @@ function ConfigDialog({ config, onSave, onClose }: ConfigDialogProps) {
           Aceitar conexões de outras máquinas da rede
           <br />
           <span className="note">No Linux, os containers também precisam desta opção.</span>
+        </span>
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
+        <span>
+          Notificar cada requisição
+          <br />
+          <span className="note">Só com o app escondido ou minimizado. Clique no aviso para abrir o MockServer.</span>
         </span>
       </label>
       <label className="field">

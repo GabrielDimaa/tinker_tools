@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { listen } from "@tauri-apps/api/event";
 import { Palette } from "./Palette.tsx";
 import { UpdateBanner } from "./UpdateBanner.tsx";
 import { WhatsNew } from "./WhatsNew.tsx";
@@ -23,6 +24,12 @@ export function App() {
   };
 
   useEffect(watchPulls, []);
+
+  // O clique no aviso do MockServer abre a tela dele.
+  useEffect(() => {
+    const off = listen<string>("open-tool", (e) => setCurrent({ id: e.payload }));
+    return () => void off.then((f) => f());
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

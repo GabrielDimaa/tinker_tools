@@ -29,7 +29,7 @@ Antes de dar uma mudança como pronta, rode `cargo fmt`, o clippy, `cargo test -
 - **O log do MockServer fica só na memória**, porque as requisições podem trazer tokens.
 - **Instalador leve** (cerca de 2,4 MB no Windows). Pense duas vezes antes de incluir uma dependência.
 - **Sem banco de dados:** a configuração do MockServer é um JSON na pasta do app, e o tema fica no `localStorage`.
-- **Fechar a janela encerra tudo**, sem ícone na bandeja e sem processo em segundo plano, a menos que o usuário ligue "Manter na bandeja ao fechar" em Configurações. A opção vem desligada e fica no `localStorage`.
+- **Bandeja:** fechar a janela deixa o app na bandeja, com o MockServer respondendo, enquanto "Manter na bandeja ao fechar" estiver ligado em Configurações. A opção vem ligada e fica no `localStorage`; desligada, fechar encerra tudo, sem processo em segundo plano.
 
 Já decidido e fora do escopo: ferramenta de HTTP status, PRs do Azure DevOps ou GitLab, resumo do Diário com IA, atalho global e CI a cada push.
 

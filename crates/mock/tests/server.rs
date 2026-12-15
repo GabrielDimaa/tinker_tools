@@ -314,4 +314,13 @@ async fn tells_who_listens_about_each_request() {
     });
     send(port, "DELETE", "/itens/1?x=2", "").await;
     assert_eq!(rx.recv().await.unwrap(), "DELETE /itens/1?x=2");
+
+    mock.save(Config {
+        port,
+        notify: false,
+        ..Config::default()
+    })
+    .unwrap();
+    send(port, "GET", "/calado", "").await;
+    assert!(rx.try_recv().is_err());
 }

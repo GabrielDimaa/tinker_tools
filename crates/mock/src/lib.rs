@@ -30,6 +30,8 @@ pub struct Config {
     pub expose: bool,
     /// Endereço de um túnel que o usuário já tem; só para exibir e copiar.
     pub public_url: String,
+    /// Notificação do sistema a cada requisição, com a janela fora da tela.
+    pub notify: bool,
     pub rules: Vec<Rule>,
 }
 
@@ -39,6 +41,7 @@ impl Default for Config {
             port: 4010,
             expose: false,
             public_url: String::new(),
+            notify: true,
             rules: Vec::new(),
         }
     }
@@ -61,6 +64,7 @@ struct Shared {
     /// Quantas vezes cada regra já respondeu, para as respostas em sequência.
     calls: HashMap<String, usize>,
     log: Log,
+    notify: bool,
     on_request: Option<OnRequest>,
 }
 
@@ -93,6 +97,7 @@ impl MockServer {
         let rules = config.as_ref().map_or(Vec::new(), |c| c.rules.clone());
         let shared = Shared {
             rules,
+            notify: config.as_ref().map_or(true, |c| c.notify),
             ..Shared::default()
         };
         MockServer {
@@ -103,7 +108,7 @@ impl MockServer {
         }
     }
 
-    /// Chamado a cada requisição recebida, antes da resposta.
+    /// Chamado a cada requisição recebida, antes da resposta, se a configuração pedir notificação.
     pub fn on_request(&self, f: impl Fn(&str, &str) + Send + Sync + 'static) {
         lock(&self.shared).on_request = Some(Arc::new(f));
     }
@@ -121,6 +126,7 @@ impl MockServer {
 
         let mut shared = lock(&self.shared);
         shared.rules = new.rules.clone();
+        shared.notify = new.notify;
         shared.calls.clear();
         *config = Ok(new);
         Ok(())

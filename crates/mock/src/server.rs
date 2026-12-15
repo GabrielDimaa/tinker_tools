@@ -102,7 +102,10 @@ async fn handle(
     let headers = to_pairs(&parts.headers);
     let method = parts.method.to_string();
     let target = parts.uri.path_and_query().map_or("/", |p| p.as_str()).to_string();
-    let on_request = lock(&shared).on_request.clone();
+    let on_request = {
+        let shared = lock(&shared);
+        shared.on_request.clone().filter(|_| shared.notify)
+    };
     if let Some(on_request) = on_request {
         on_request(&method, &target);
     }

@@ -9,7 +9,8 @@ mod save;
 mod tray;
 mod update;
 
-use tauri::{Manager, RunEvent, WindowEvent};
+use tauri::{Emitter, Manager, RunEvent, WindowEvent};
+use tauri_plugin_notification::NotificationExt;
 use tinker_mock::MockServer;
 // Sem isto, o Cargo avisa de dependência sem uso em desenvolvimento, onde a instância única fica desligada (veja abaixo).
 #[cfg(debug_assertions)]
@@ -43,6 +44,16 @@ fn main() {
                 }
             });
             app.manage(mock);
+            let handle = app.handle().clone();
+            // shortcut: o Windows só avisa o clique enquanto o aviso está na tela, não depois que vai para a Central de Notificações.
+            let _ = app.notification().on_action(move |action| {
+                if action.action_id() == "tap"
+                    && action.notification().is_some_and(|n| n.id() == tray::NOTICE_ID)
+                {
+                    tray::show(&handle);
+                    let _ = handle.emit("open-tool", "mock");
+                }
+            });
             Ok(())
         })
         .on_window_event(|window, event| {
