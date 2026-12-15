@@ -45,7 +45,7 @@ fn main() {
             });
             app.manage(mock);
             let handle = app.handle().clone();
-            // shortcut: o Windows só avisa o clique enquanto o aviso está na tela, não depois que vai para a Central de Notificações.
+            // shortcut: o Windows só avisa o clique enquanto o aviso está na tela, não depois que vai para a Central de Notificações; tratar a ativação pela Central se alguém sentir falta.
             let _ = app.notification().on_action(move |action| {
                 if action.action_id() == "tap"
                     && action.notification().is_some_and(|n| n.id() == tray::NOTICE_ID)

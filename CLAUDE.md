@@ -104,6 +104,7 @@ Remova cada item quando for resolvido.
 - A atualização automática a partir de uma release real. No Windows, foi testada com um servidor local.
 - O MockServer acessado por um container. O teste foi adiado pelo dono do projeto.
 - O túnel com o `cloudflared` de verdade.
+- A bandeja no Linux. Ela vem ligada, e no GNOME sem a extensão AppIndicator o ícone pode não aparecer: fechar a janela deixaria o app rodando sem ícone para voltar ou sair.
 
 **Esperando decisão**
 - Trocar o seletor "Ação" por abas ("Gerar | Validar e formatar") em Dados brasileiros, Base64, JSON e SQL. A proposta foi apresentada e ainda não foi aprovada.

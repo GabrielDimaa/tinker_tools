@@ -2,6 +2,11 @@
 
 Cada versão começa com `## versão (data)`, e cada novidade é uma linha com `-`. A mais nova fica em cima. O app mostra este arquivo em Sobre e, depois de uma atualização, as novidades da versão nova.
 
+## 1.6.0 (15/12/2026)
+- Clicar na notificação do MockServer abre a tela dele
+- A notificação do MockServer pode ser desligada em Configurar
+- Manter na bandeja ao fechar passa a vir ligado
+
 ## 1.5.0 (15/12/2026)
 - Opção de manter o app na bandeja ao fechar, com o MockServer respondendo em segundo plano
 - Notificação do Windows quando o MockServer recebe uma requisição com o app escondido ou minimizado

@@ -27,7 +27,10 @@ export function App() {
 
   // O clique no aviso do MockServer abre a tela dele.
   useEffect(() => {
-    const off = listen<string>("open-tool", (e) => setCurrent({ id: e.payload }));
+    const off = listen<string>("open-tool", (e) => {
+      palette.current?.close();
+      setCurrent({ id: e.payload });
+    });
     return () => void off.then((f) => f());
   }, []);
 
