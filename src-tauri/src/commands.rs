@@ -1,7 +1,7 @@
 //! Pontes finas entre a interface e o core. `async` tira o trabalho da thread da janela.
 use crate::{
     journal::{self, Journal},
-    pulls::{self, History, Pulls},
+    pulls::{self, Kind, Page, Pulls},
     save, update,
 };
 use tauri::{AppHandle, Manager, State, ipc::Channel};
@@ -199,8 +199,8 @@ pub fn pulls_fetch(merged_since: &str) -> Result<Pulls, String> {
 }
 
 #[tauri::command(async)]
-pub fn pulls_history(since: &str, until: &str) -> Result<History, String> {
-    pulls::history(since, until)
+pub fn pulls_history(kind: Kind, since: &str, until: &str, after: Option<&str>) -> Result<Page, String> {
+    pulls::history(kind, since, until, after)
 }
 
 #[tauri::command(async)]

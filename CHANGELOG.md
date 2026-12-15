@@ -1,0 +1,23 @@
+# Novidades
+
+Cada versão começa com `## versão (data)`, e cada novidade é uma linha com `-`. A mais nova fica em cima. O app mostra este arquivo em Sobre e, depois de uma atualização, as novidades da versão nova.
+
+## 1.4.0 (15/12/2026)
+- Gerador de QR Code para texto, link ou Wi-Fi, com cópia e download em PNG ou SVG
+- Histórico dos pull requests que você abriu e revisou no Diário
+- PRs que você revisou sem ser marcado como revisor aparecem em Início
+
+## 1.3.0 (15/12/2026)
+- Gerador de senhas e chaves
+- HMAC na ferramenta de hash
+- Formatador de XML
+
+## 1.2.0 (14/12/2026)
+- Atualização automática pelo próprio app
+
+## 1.1.0 (14/12/2026)
+- Cores no JSON e formatação de SQL
+- PRs com merge feito hoje e com mudanças pedidas aparecem em Início
+
+## 1.0.0 (13/12/2026)
+- Primeira versão: Início com PRs e commits, UUID, dados brasileiros, hash, Base64, JWT, JSON, SQL, comparador de payloads e MockServer

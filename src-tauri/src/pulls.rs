@@ -1,6 +1,7 @@
 //! Pull requests pelo `gh`, que já guarda o login no cofre do sistema: o app nunca vê o token.
 use crate::process::{browse, command, run, stderr};
 use serde::{Deserialize, Serialize};
+use std::{thread, time::Duration};
 
 const QUERY: &str = r#"
 query($merged: String!) {
@@ -14,16 +15,16 @@ fragment list on SearchResultItemConnection {
   nodes { ... on PullRequest { title url number createdAt updatedAt mergedAt reviewDecision viewerLatestReview { state } additions deletions repository { name } } }
 }"#;
 
-// shortcut: lê as 50 últimas revisões de cada PR; uma revisão sua mais antiga que isso fica de fora, o que só importa em PRs muito discutidos.
+// Páginas de 30: com mais PRs, e as revisões de cada um, o GitHub passa do tempo limite e responde 502 com mais frequência.
+// shortcut: lê as 30 últimas revisões de cada PR; uma revisão sua mais antiga que isso fica de fora, o que só importa em PRs muito discutidos.
 const HISTORY: &str = r#"
-query($opened: String!, $reviewed: String!) {
-  opened: search(type: ISSUE, first: 100, query: $opened) { ...list }
-  reviewed: search(type: ISSUE, first: 100, query: $reviewed) { ...list }
-}
-fragment list on SearchResultItemConnection {
-  issueCount
-  nodes { ... on PullRequest { title url number createdAt updatedAt mergedAt state reviewDecision additions deletions repository { name }
-    reviews(last: 50) { nodes { viewerDidAuthor state submittedAt } } } }
+query($search: String!, $after: String) {
+  search(type: ISSUE, first: 30, after: $after, query: $search) {
+    issueCount
+    pageInfo { hasNextPage endCursor }
+    nodes { ... on PullRequest { title url number createdAt updatedAt mergedAt state reviewDecision additions deletions repository { name }
+      reviews(last: 30) { nodes { viewerDidAuthor state submittedAt } } } }
+  }
 }"#;
 
 #[derive(Deserialize)]
@@ -31,12 +32,41 @@ struct Response<T> {
     data: T,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
-pub struct History {
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Kind {
     /// Do usuário, criados no período.
-    pub opened: List,
+    Opened,
     /// De outros, revisados pelo usuário e atualizados desde o início do período. A interface filtra pela data da revisão.
-    pub reviewed: List,
+    Reviewed,
+}
+
+#[derive(Deserialize)]
+struct Search {
+    search: RawPage,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RawPage {
+    issue_count: u32,
+    page_info: PageInfo,
+    nodes: Vec<Pull>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PageInfo {
+    has_next_page: bool,
+    end_cursor: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Page {
+    pub total: u32,
+    pub items: Vec<Pull>,
+    /// Cursor da próxima página, se houver.
+    pub next: Option<String>,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -121,19 +151,49 @@ pub fn fetch(merged_since: &str) -> Result<Pulls, String> {
     parse(&output)
 }
 
-/// PRs abertos e revisados pelo usuário entre `since` e `until`, em ISO 8601.
-pub fn history(since: &str, until: &str) -> Result<History, String> {
-    let output = gh(&[
-        "api",
-        "graphql",
-        "-f",
-        &format!("query={HISTORY}"),
-        "-f",
-        &format!("opened=is:pr author:@me created:{since}..{until} sort:created-desc"),
-        "-f",
-        &format!("reviewed=is:pr reviewed-by:@me -author:@me updated:>={since} sort:updated-desc"),
-    ])?;
-    parse(&output)
+/// Uma página dos PRs abertos ou revisados pelo usuário entre `since` e `until`, em ISO 8601.
+pub fn history(kind: Kind, since: &str, until: &str, after: Option<&str>) -> Result<Page, String> {
+    let search = match kind {
+        Kind::Opened => format!("is:pr author:@me created:{since}..{until} sort:created-desc"),
+        Kind::Reviewed => format!("is:pr reviewed-by:@me -author:@me updated:>={since} sort:updated-desc"),
+    };
+    let (query, search, after) = (
+        format!("query={HISTORY}"),
+        format!("search={search}"),
+        after.map(|a| format!("after={a}")),
+    );
+    let mut args = vec!["api", "graphql", "-f", &query, "-f", &search];
+    if let Some(after) = &after {
+        args.extend(["-f", after]);
+    }
+    retry(|| gh(&args), thread::sleep).and_then(|output| page(&output))
+}
+
+/// Tenta de novo, até 3 vezes, quando o GitHub passa do tempo limite (502 e 504 costumam passar na segunda tentativa).
+fn retry<T>(mut call: impl FnMut() -> Result<T, String>, wait: impl Fn(Duration)) -> Result<T, String> {
+    let mut attempt = 1;
+    loop {
+        match call() {
+            Err(e) if attempt < 3 && (e.contains("HTTP 502") || e.contains("HTTP 504")) => {
+                wait(Duration::from_secs(attempt));
+                attempt += 1;
+            }
+            result => return result,
+        }
+    }
+}
+
+fn page(json: &[u8]) -> Result<Page, String> {
+    let RawPage {
+        issue_count,
+        page_info,
+        nodes,
+    } = parse::<Search>(json)?.search;
+    Ok(Page {
+        total: issue_count,
+        items: nodes,
+        next: page_info.end_cursor.filter(|_| page_info.has_next_page),
+    })
 }
 
 /// Abre no navegador padrão.
@@ -211,13 +271,15 @@ mod tests {
 
     #[test]
     fn reads_the_history() {
-        let json = r#"{"data":{"opened":{"issueCount":0,"nodes":[]},"reviewed":{"issueCount":1,"nodes":[{"title":"z",
+        let json = r#"{"data":{"search":{"issueCount":208,"pageInfo":{"hasNextPage":true,"endCursor":"Y3Vy"},"nodes":[{"title":"z",
             "url":"https://github.com/a/b/pull/5","number":5,"createdAt":"2026-12-08T19:07:37Z","updatedAt":"2026-12-09T19:07:37Z",
             "mergedAt":null,"state":"OPEN","reviewDecision":null,"additions":1,"deletions":0,"repository":{"name":"b"},
             "reviews":{"nodes":[{"viewerDidAuthor":true,"state":"APPROVED","submittedAt":"2026-12-09T19:07:37Z"}]}}]}}}"#;
-        let history: History = parse(json.as_bytes()).unwrap();
-        let sent = serde_json::to_value(&history).unwrap();
-        let review = &sent["reviewed"]["items"][0]["reviews"]["nodes"][0];
+        let sent = serde_json::to_value(page(json.as_bytes()).unwrap()).unwrap();
+        assert_eq!((&sent["total"], &sent["next"]), (&208.into(), &"Y3Vy".into()));
+        let last = json.replace(r#""hasNextPage":true"#, r#""hasNextPage":false"#);
+        assert_eq!(page(last.as_bytes()).unwrap().next, None);
+        let review = &sent["items"][0]["reviews"]["nodes"][0];
         assert_eq!(
             (
                 &review["viewerDidAuthor"],
@@ -226,7 +288,40 @@ mod tests {
             ),
             (&true.into(), &"APPROVED".into(), &"2026-12-09T19:07:37Z".into())
         );
-        assert_eq!(sent["reviewed"]["items"][0]["state"], "OPEN");
+        assert_eq!(sent["items"][0]["state"], "OPEN");
+    }
+
+    #[test]
+    fn retries_when_github_times_out() {
+        let waits = std::cell::RefCell::new(vec![]);
+        let wait = |d: Duration| waits.borrow_mut().push(d.as_secs());
+        let mut answers = vec![
+            Ok(7),
+            Err("gh: HTTP 504".to_string()),
+            Err("gh: HTTP 502".to_string()),
+        ];
+        assert_eq!(retry(|| answers.pop().unwrap(), wait), Ok(7));
+        assert_eq!(*waits.borrow(), [1, 2]);
+
+        let mut calls = 0;
+        let always = retry(
+            || {
+                calls += 1;
+                Err::<(), _>("gh: HTTP 502".to_string())
+            },
+            |_| {},
+        );
+        assert_eq!((always, calls), (Err("gh: HTTP 502".to_string()), 3));
+
+        let mut calls = 0;
+        let login = retry(
+            || {
+                calls += 1;
+                Err::<(), _>("O gh não está conectado".to_string())
+            },
+            |_| {},
+        );
+        assert!(login.is_err() && calls == 1);
     }
 
     #[test]

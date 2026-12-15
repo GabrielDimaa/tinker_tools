@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type HistoryPull, entries, summarizePulls } from "./pull-history.ts";
+import { type HistoryPull, type Page, entries, loadAll, summarizePulls } from "./pull-history.ts";
 
 const since = Date.parse("2026-12-14T03:00:00Z") / 1000;
 const until = Date.parse("2026-12-15T03:00:00Z") / 1000;
@@ -44,7 +44,6 @@ test("status dos que abri, só os criados no período", () => {
       ["fechado", "closed"],
     ],
   );
-  assert.equal(result.truncated, false);
 });
 
 test("revisados: hora e resultado da minha última revisão no período", () => {
@@ -72,7 +71,6 @@ test("revisados: hora e resultado da minha última revisão no período", () => 
       ["aprovei depois", "approved", "2026-12-14T20:00:00.000Z"],
     ],
   );
-  assert.equal(result.truncated, true);
 });
 
 test("resumo em Markdown", () => {
@@ -83,4 +81,31 @@ test("resumo em Markdown", () => {
     "# Pull requests de 11/12/2026\n\n## Abertos\n\n- QR Code (api #7): Merge feito\n\n## Revisados\n\n- Alíquotas (api #7): Aprovado\n",
   );
   assert.match(summarizePulls([], [e("x", "approved")], "week", now), /^# Pull requests de 07\/12 a 11\/12\/2026\n\n## Revisados\n\n- x \(api #7\): Aprovado \(11\/12\)\n$/);
+});
+
+test("carrega página por página e para quando pedem", async () => {
+  const pages: Record<string, Page> = {
+    start: { total: 3, items: [pull("a"), pull("b")], next: "c1" },
+    c1: { total: 3, items: [pull("c")], next: null },
+  };
+  const seen: string[] = [];
+  await loadAll(
+    async (after) => pages[after ?? "start"],
+    (p) => seen.push(`${p.items.map((i) => i.title).join("")} de ${p.total}${p.done ? " fim" : ""}`),
+    () => false,
+  );
+  assert.deepEqual(seen, ["ab de 3", "abc de 3 fim"]);
+
+  let stopped = false;
+  const calls: (string | null)[] = [];
+  await loadAll(
+    async (after) => {
+      calls.push(after);
+      stopped = true;
+      return pages[after ?? "start"];
+    },
+    () => assert.fail("não devia avisar depois de parar"),
+    () => stopped,
+  );
+  assert.deepEqual(calls, [null]);
 });

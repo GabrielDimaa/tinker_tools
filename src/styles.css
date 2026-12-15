@@ -201,6 +201,15 @@ main > .pane { flex: 0 0 180px; }
 .about li i { color: var(--muted); }
 .about figure { align-items: center; display: flex; gap: 16px; margin: 0; }
 .about img { flex: none; }
+.about .releases-title { font-size: 17px; line-height: 24px; margin-top: 8px; }
+.releases { margin-top: -8px; }
+.release { border-top: 1px solid var(--border); display: grid; gap: 4px; padding: 12px 0; }
+.release h3 { align-items: baseline; display: flex; font-size: 13px; font-weight: 600; justify-content: space-between; }
+.release small { font-size: 12px; }
+.release ul, .whats-new ul { display: grid; gap: 4px; padding-left: 20px; }
+.whats-new { width: min(480px, calc(100vw - 48px)); }
+.whats-new .release:first-of-type { border-top: 0; padding-top: 0; }
+.whats-new .release small { color: var(--muted); font-weight: 400; }
 
 /* Início */
 .subtitle { display: flex; justify-content: space-between; margin-top: -20px; }
@@ -217,7 +226,7 @@ main > .pane { flex: 0 0 180px; }
 .pulls li button > .icon:first-child { align-self: start; color: var(--pull); height: 18px; margin-top: 1px; stroke-width: 2; width: 18px; }
 .pulls li.merged button > .icon:first-child { color: var(--merged); }
 .pulls li button > .icon:last-child { color: var(--muted); }
-.pulls li button:is(:hover, :focus-visible) .icon:last-child { color: var(--accent); }
+.pulls li button:is(:hover, :focus-visible) > .icon:last-child { color: var(--accent); }
 .pulls li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .pulls small { color: var(--muted); font-weight: 400; white-space: nowrap; }
 .pulls li span small { display: block; white-space: normal; }

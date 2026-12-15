@@ -49,7 +49,7 @@ O `git`, o `gh` e o `cloudflared` só são necessários para o Diário, os pull 
 
 ## Publicar uma versão
 
-1. Mude `version` em `src-tauri/Cargo.toml`, rode `cargo check` para atualizar o `Cargo.lock`, faça o commit e envie.
+1. Mude `version` em `src-tauri/Cargo.toml`, rode `cargo check` para atualizar o `Cargo.lock` e escreva as novidades no [CHANGELOG.md](CHANGELOG.md). Faça o commit e envie.
 2. No GitHub, abra Releases > Draft a new release, crie a tag com o mesmo número (`v0.1.0`), escreva as notas e publique.
 3. O GitHub gera os instaladores de Windows, Linux (`.deb` e `.AppImage`) e macOS e os anexa à release em cerca de 15 minutos. Acompanhe em Actions. O último arquivo enviado é o `latest.json`, que faz os apps instalados oferecerem a atualização.
 

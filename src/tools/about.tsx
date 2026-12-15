@@ -1,6 +1,7 @@
 import { getVersion } from "@tauri-apps/api/app";
 import { useEffect, useState } from "react";
 import logo from "../../src-tauri/icon.svg";
+import { ReleaseNotes, releases } from "../WhatsNew.tsx";
 import type { Tool } from "./types.ts";
 
 function View() {
@@ -35,6 +36,10 @@ function View() {
         </figcaption>
       </figure>
       <p className="note">Tinker Tools {version}. Tudo o que você cola aqui fica na sua máquina.</p>
+      <h2 className="releases-title">Novidades</h2>
+      <div className="releases">
+        <ReleaseNotes list={releases} />
+      </div>
     </article>
   );
 }
@@ -43,6 +48,6 @@ export const about: Tool = {
   id: "about",
   name: "Sobre",
   description: "O que é um tinker?",
-  keywords: ["whoami", "--whoami", "versão", "tinker", "about"],
+  keywords: ["whoami", "--whoami", "versão", "tinker", "about", "novidades", "changelog"],
   View,
 };

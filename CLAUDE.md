@@ -81,7 +81,7 @@ O caminho de uma ferramenta é: tela em `src/tools` → `useCommand` → `src-ta
 
 ## Skills e agente do projeto
 
-Ficam em `.claude/`: as skills `requisitos` (analisar um pedido novo), `telas` (desenhar para aprovação) e `release` (preparar uma versão, com o teste geral do app em `teste-geral.mjs`), e o agente `revisor` (revisar uma mudança contra estas regras). O teste geral roda só ao preparar uma versão; no dia a dia, confira só a tela que mudou.
+Ficam em `.claude/`: a skill `release` (`/release`, prepara uma versão: checks, CHANGELOG, número e instalador) e o agente `revisor` (revisa uma mudança contra estas regras, só lendo). No dia a dia, confira no app só a tela que mudou.
 
 ## Testar no app de verdade (Windows)
 

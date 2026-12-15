@@ -8,7 +8,16 @@ import { Icon, type IconName } from "../ui/Icon.tsx";
 import { Segmented } from "../ui/Segmented.tsx";
 import { useCommand } from "../useCommand.ts";
 import { type Journal, type Period, range, summarize, when } from "./journal.ts";
-import { type Entry, type History, type PullStatus, STATUS_TEXT, entries, summarizePulls } from "./pull-history.ts";
+import {
+  type Entry,
+  type Page,
+  type Progress,
+  type PullStatus,
+  STATUS_TEXT,
+  entries,
+  loadAll,
+  summarizePulls,
+} from "./pull-history.ts";
 import type { Tool } from "./types.ts";
 
 const PERIODS = [
@@ -198,11 +207,12 @@ function JournalSection({ now, onOpen, onOpenPull }: JournalProps) {
   const args = range(period, now);
   const result = useCommand<Journal>("journal_read", args, now.getTime());
   const iso = { since: new Date(args.since * 1000).toISOString(), until: new Date(args.until * 1000).toISOString() };
-  const pullResult = useCommand<History>("pulls_history", view === "pulls" ? iso : null, now.getTime());
+  const pulls = usePullHistory(view === "pulls" ? iso : null);
   // Ao trocar de período, os dados do anterior não podem aparecer com o título do novo.
   const { data, error } = result.args?.since === args.since ? result : {};
-  const pulls = pullResult.args?.since === iso.since ? pullResult : {};
-  const history = pulls.data && entries(pulls.data, args.since, args.until);
+  const { opened, reviewed } = pulls;
+  const history = opened && reviewed && entries({ opened, reviewed }, args.since, args.until);
+  const loading = !opened?.done || !reviewed?.done;
   const commits = data?.repos.reduce((n, r) => n + r.commits.length, 0) ?? 0;
 
   return (
@@ -214,8 +224,10 @@ function JournalSection({ now, onOpen, onOpenPull }: JournalProps) {
         <span role="status" className="note">
           {view === "commits"
             ? data && count(commits, "commit", "commits")
-            : history &&
-              `${count(history.opened.length, "aberto", "abertos")} · ${count(history.reviewed.length, "revisado", "revisados")}`}
+            : opened && reviewed && loading
+              ? `${pulls.error ? "Parou em" : "Carregando"} ${opened.items.length + reviewed.items.length} de ${opened.total + reviewed.total}${pulls.error ? "" : "..."}`
+              : history &&
+                `${count(history.opened.length, "aberto", "abertos")} · ${count(history.reviewed.length, "revisado", "revisados")}`}
         </span>
         <CopyButton
           label="Copiar resumo"
@@ -225,14 +237,14 @@ function JournalSection({ now, onOpen, onOpenPull }: JournalProps) {
               ? data && commits
                 ? summarize(data.repos, period, now)
                 : ""
-              : history && (history.opened.length || history.reviewed.length)
+              : history && !loading && (history.opened.length || history.reviewed.length)
                 ? summarizePulls(history.opened, history.reviewed, period, now)
                 : ""
           }
         />
       </header>
       {view === "pulls" ? (
-        <PullHistory history={history} error={pulls.error} period={period} onOpen={onOpenPull} />
+        <PullHistory history={history} loading={loading} error={pulls.error} period={period} onOpen={onOpenPull} />
       ) : (
         <CommitList data={data} error={error} period={period} onOpen={onOpen} />
       )}
@@ -240,23 +252,56 @@ function JournalSection({ now, onOpen, onOpenPull }: JournalProps) {
   );
 }
 
+type Loaded = { key?: string; opened?: Progress; reviewed?: Progress; error?: string };
+
+/**
+ * Carrega as duas listas em paralelo, 50 por vez, e mostra cada página assim que chega: buscar tudo de uma vez passa do tempo limite do GitHub.
+ * Volta a buscar quando o período muda ou quando a lista é aberta de novo.
+ */
+function usePullHistory(args: { since: string; until: string } | null): Loaded {
+  const [state, setState] = useState<Loaded>({});
+  const key = JSON.stringify(args);
+
+  useEffect(() => {
+    const current: typeof args = JSON.parse(key);
+    if (!current) return;
+    let stopped = false;
+    setState({ key });
+    for (const kind of ["opened", "reviewed"] as const) {
+      loadAll(
+        (after) => invoke<Page>("pulls_history", { kind, ...current, after }),
+        (progress) => setState((s) => ({ ...s, [kind]: progress })),
+        () => stopped,
+      ).catch((e) => stopped || setState((s) => ({ ...s, error: String(e) })));
+    }
+    return () => {
+      stopped = true;
+    };
+  }, [key]);
+
+  return state.key === key ? state : {};
+}
+
 type PullHistoryProps = {
   history?: ReturnType<typeof entries>;
+  loading: boolean;
   error?: string;
   period: Period;
   onOpen: (url: string) => void;
 };
 
-function PullHistory({ history, error, period, onOpen }: PullHistoryProps) {
-  if (error) return <ErrorMessage>{error}</ErrorMessage>;
-  if (!history) return <p className="note">Buscando seus pull requests...</p>;
+function PullHistory({ history, loading, error, period, onOpen }: PullHistoryProps) {
+  // Com erro no meio da busca, o que já chegou continua na tela.
+  const failure = error && <ErrorMessage>{error} Troque o período para tentar de novo.</ErrorMessage>;
+  if (!history) return failure || <p className="note">Buscando seus pull requests...</p>;
   const groups: [string, Entry[]][] = [
     ["Abertos por você", history.opened],
     ["Revisados por você", history.reviewed],
   ];
   return (
     <>
-      {!history.opened.length && !history.reviewed.length && (
+      {failure}
+      {!loading && !history.opened.length && !history.reviewed.length && (
         <p className="note">Nenhum pull request seu neste período.</p>
       )}
       {groups.map(
@@ -284,7 +329,6 @@ function PullHistory({ history, error, period, onOpen }: PullHistoryProps) {
             </section>
           ),
       )}
-      {history.truncated && <p className="note">O GitHub devolve até 100 pull requests por busca. Os mais antigos ficaram de fora.</p>}
     </>
   );
 }

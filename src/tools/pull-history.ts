@@ -5,6 +5,25 @@ type Review = { viewerDidAuthor: boolean; state: string; submittedAt: string | n
 export type HistoryPull = Pull & { state: "OPEN" | "CLOSED" | "MERGED"; reviews: { nodes: Review[] } };
 type HistoryList = Omit<PullList, "items"> & { items: HistoryPull[] };
 export type History = { opened: HistoryList; reviewed: HistoryList };
+export type Page = HistoryList & { next: string | null };
+export type Progress = HistoryList & { done: boolean };
+
+/** Busca página por página até o fim e avisa a cada uma. Para entre as páginas quando `stopped` vira verdadeiro. */
+export async function loadAll(
+  fetch: (after: string | null) => Promise<Page>,
+  onPage: (progress: Progress) => void,
+  stopped: () => boolean,
+) {
+  let after: string | null = null;
+  let items: HistoryPull[] = [];
+  do {
+    const page: Page = await fetch(after);
+    if (stopped()) return;
+    items = [...items, ...page.items];
+    after = page.next;
+    onPage({ total: page.total, items, done: !after });
+  } while (after);
+}
 
 export type PullStatus = "open" | "approved" | "changes" | "merged" | "closed";
 export type Entry = { pull: HistoryPull; time: number; status: PullStatus };
@@ -44,9 +63,7 @@ export function entries(history: History, since: number, until: number) {
       return [{ pull, time: seconds(last), status: finished(pull) ?? decision(verdict?.state) }];
     })
     .sort((a, b) => a.time - b.time);
-  // O GitHub devolve no máximo 100 por busca.
-  const truncated = [history.opened, history.reviewed].some((l) => l.total > l.items.length);
-  return { opened, reviewed, truncated };
+  return { opened, reviewed };
 }
 
 /** Resumo em Markdown. Em mais de um dia, cada item leva a data. */
