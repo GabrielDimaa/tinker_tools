@@ -4,12 +4,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
 
 const { GH_REPO, TAG } = process.env;
-const TARGETS = [
-  [".exe", ["windows-x86_64-nsis"]],
-  [".AppImage", ["linux-x86_64-appimage"]],
-  [".deb", ["linux-x86_64-deb"]],
-  [".app.tar.gz", ["darwin-x86_64-app", "darwin-aarch64-app"]],
-];
+// Só Windows: sem a plataforma no latest.json, apps antigos de Linux e macOS deixam de ver versões novas.
+const TARGETS = [[".exe", ["windows-x86_64-nsis"]]];
 
 const signatures = readdirSync(process.argv[2], { recursive: true }).filter((f) => f.endsWith(".sig"));
 const platforms = {};

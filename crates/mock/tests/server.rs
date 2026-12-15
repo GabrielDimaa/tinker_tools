@@ -304,3 +304,14 @@ fn config_survives_reopening_and_is_never_overwritten_when_broken() {
     assert!(broken.save(Config::default()).is_err());
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "{quebrado");
 }
+
+#[tokio::test]
+async fn tells_who_listens_about_each_request() {
+    let (mock, port) = server("aviso", vec![]).await;
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    mock.on_request(move |method, target| {
+        let _ = tx.send(format!("{method} {target}"));
+    });
+    send(port, "DELETE", "/itens/1?x=2", "").await;
+    assert_eq!(rx.recv().await.unwrap(), "DELETE /itens/1?x=2");
+}

@@ -13,23 +13,7 @@ env:
 
 jobs:
   instalador:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            files: target/release/bundle/nsis/*.exe
-          # A versão mais antiga disponível: o app não abre em um Linux com glibc anterior à de quem o gerou.
-          - os: ubuntu-22.04
-            files: target/release/bundle/deb/*.deb target/release/bundle/appimage/*.AppImage
-          # Um instalador só para Intel e Apple Silicon.
-          - os: macos-latest
-            args: --target universal-apple-darwin
-            # Testa na arquitetura da máquina, uma das duas que o build universal acabou de compilar.
-            test-args: --target aarch64-apple-darwin
-            # O .dmg é para instalar, e o .app.tar.gz, para o app se atualizar.
-            files: target/universal-apple-darwin/release/bundle/dmg/*.dmg target/universal-apple-darwin/release/bundle/macos/*.app.tar.gz
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     defaults:
       run:
         shell: bash
@@ -40,26 +24,21 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Dependências do Tauri no Linux
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev xdg-utils
-      - if: runner.os == 'macOS'
-        run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
       - run: npm ci
       - name: Gera e assina
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
-          npx tauri build --config '{"bundle":{"createUpdaterArtifacts":true}}' ${{ matrix.args }} 2>&1 | tee build.log
+          npx tauri build --config '{"bundle":{"createUpdaterArtifacts":true}}' 2>&1 | tee build.log
           # O Tauri só avisa, mas com a chave trocada os apps instalados recusariam a atualização.
           if grep -q 'does not match the public key' build.log; then exit 1; fi
       # Em release, reaproveita quase tudo o que o build acabou de compilar.
-      - run: cargo test --workspace --locked --release ${{ matrix.test-args }}
-      - run: gh release upload "$TAG" ${{ matrix.files }} --clobber
+      - run: cargo test --workspace --locked --release
+      - run: gh release upload "$TAG" target/release/bundle/nsis/*.exe --clobber
       - uses: actions/upload-artifact@v7
         with:
-          name: assinaturas-${{ matrix.os }}
+          name: assinaturas
           path: target/**/bundle/**/*.sig
           if-no-files-found: error
           overwrite: true

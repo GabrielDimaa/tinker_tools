@@ -2,6 +2,13 @@
 
 Cada versão começa com `## versão (data)`, e cada novidade é uma linha com `-`. A mais nova fica em cima. O app mostra este arquivo em Sobre e, depois de uma atualização, as novidades da versão nova.
 
+## 1.5.0 (15/12/2026)
+- Opção de manter o app na bandeja ao fechar, com o MockServer respondendo em segundo plano
+- Notificação do Windows quando o MockServer recebe uma requisição com o app escondido ou minimizado
+- Abrir o app de novo traz de volta a janela que já está aberta
+- Novidades de cada versão em Sobre e, depois de atualizar, uma janela com o que mudou
+- A busca de pull requests do ano carrega aos poucos, mostra o total e tenta de novo quando o GitHub demora
+
 ## 1.4.0 (15/12/2026)
 - Gerador de QR Code para texto, link ou Wi-Fi, com cópia e download em PNG ou SVG
 - Histórico dos pull requests que você abriu e revisou no Diário

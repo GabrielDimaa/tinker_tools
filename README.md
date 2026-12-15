@@ -17,11 +17,12 @@ Responde às rotas que você cadastrar e guarda na memória as últimas 200 requ
 
 - **Docker:** o container acessa `http://host.docker.internal:4010`. No Linux, suba o container com `--add-host=host.docker.internal:host-gateway` e ligue "Aceitar conexões de outras máquinas" em Configurar.
 - **Webhooks da internet:** "Criar URL pública" usa o [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/), que precisa estar instalado. Enquanto ela existir, qualquer pessoa com o endereço alcança o MockServer e o tráfego passa pela Cloudflare. Se você já usa outro túnel, como o ngrok, cole a URL em Configurar.
+- **Notificação:** com a janela escondida ou minimizada, cada requisição gera um aviso do sistema só com o método, porque o Windows guarda as notificações e o caminho pode ter segredo. Em uma rajada, sai no máximo um aviso a cada 10 segundos. Para o MockServer seguir respondendo com a janela fechada, ligue "Manter na bandeja ao fechar" em Configurações.
 - **Regras:** ficam em `mock-server.json`, na pasta de configuração do app, em texto puro. Não coloque tokens reais nelas.
 
 ## Atualizações
 
-Ao abrir e a cada 2 horas, o app consulta a última release no GitHub. Se houver versão nova, uma faixa no topo oferece a atualização: ele baixa, confere a assinatura, instala e reabre. Nada do que você cola é enviado. No Linux, o `.deb` pede a senha de administrador, e o AppImage não.
+Ao abrir e a cada 2 horas, o app consulta a última release no GitHub. Se houver versão nova, uma faixa no topo oferece a atualização: ele baixa, confere a assinatura, instala e reabre. Nada do que você cola é enviado.
 
 ## Rodar em desenvolvimento
 
@@ -51,7 +52,7 @@ O `git`, o `gh` e o `cloudflared` só são necessários para o Diário, os pull 
 
 1. Mude `version` em `src-tauri/Cargo.toml`, rode `cargo check` para atualizar o `Cargo.lock` e escreva as novidades no [CHANGELOG.md](CHANGELOG.md). Faça o commit e envie.
 2. No GitHub, abra Releases > Draft a new release, crie a tag com o mesmo número (`v0.1.0`), escreva as notas e publique.
-3. O GitHub gera os instaladores de Windows, Linux (`.deb` e `.AppImage`) e macOS e os anexa à release em cerca de 15 minutos. Acompanhe em Actions. O último arquivo enviado é o `latest.json`, que faz os apps instalados oferecerem a atualização.
+3. O GitHub gera o instalador do Windows e o anexa à release. Linux e macOS não têm instalador: quem usa precisa gerar com `npm run app:build`. Acompanhe em Actions. O último arquivo enviado é o `latest.json`, que faz os apps instalados oferecerem a atualização.
 
 Antes da primeira versão com atualização automática, crie a chave que assina os instaladores:
 
@@ -61,7 +62,7 @@ Antes da primeira versão com atualização automática, crie a chave que assina
 
 **Guarde uma cópia da chave e da senha.** Sem elas, os apps já instalados não aceitam mais atualizações.
 
-Os instaladores não têm assinatura paga, então o Windows e o macOS avisam que o autor é desconhecido. No macOS, libere em Ajustes do Sistema > Privacidade e Segurança > Abrir Mesmo Assim.
+O instalador não tem assinatura paga, então o Windows avisa que o autor é desconhecido.
 
 ## Criar uma ferramenta
 

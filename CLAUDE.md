@@ -1,6 +1,6 @@
 # Tinker Tools
 
-App desktop local com ferramentas para desenvolvedores (Tauri 2, Rust, React 19, TypeScript). Roda em Windows, Linux e macOS. Código aberto, licença MIT.
+App desktop local com ferramentas para desenvolvedores (Tauri 2, Rust, React 19, TypeScript). O código roda em Windows, Linux e macOS, mas só o Windows tem instalador na release. Código aberto, licença MIT.
 
 O [README](README.md) explica cada função, como criar uma ferramenta e como publicar uma versão. Aqui fica o que ele não diz. Leia-o também: @README.md
 
@@ -29,7 +29,7 @@ Antes de dar uma mudança como pronta, rode `cargo fmt`, o clippy, `cargo test -
 - **O log do MockServer fica só na memória**, porque as requisições podem trazer tokens.
 - **Instalador leve** (cerca de 2,4 MB no Windows). Pense duas vezes antes de incluir uma dependência.
 - **Sem banco de dados:** a configuração do MockServer é um JSON na pasta do app, e o tema fica no `localStorage`.
-- **Fechar a janela encerra tudo:** sem ícone na bandeja e sem processo em segundo plano.
+- **Fechar a janela encerra tudo**, sem ícone na bandeja e sem processo em segundo plano, a menos que o usuário ligue "Manter na bandeja ao fechar" em Configurações. A opção vem desligada e fica no `localStorage`.
 
 Já decidido e fora do escopo: ferramenta de HTTP status, PRs do Azure DevOps ou GitLab, resumo do Diário com IA, atalho global e CI a cada push.
 
@@ -58,6 +58,7 @@ O caminho de uma ferramenta é: tela em `src/tools` → `useCommand` → `src-ta
 - **Atualização (`update.rs`, `UpdateBanner.tsx`):** usa o `tauri-plugin-updater` com o TLS do sistema no Windows e no macOS, para o instalador não crescer. O `latest.json` é montado por `.github/latest.mjs` só depois de todos os instaladores. Em desenvolvimento a checagem fica desligada. Nunca troque a `pubkey` depois da primeira versão publicada com ela: os apps instalados recusariam as próximas. A chave privada é do dono do projeto e não entra no repositório.
 - **Diário (`journal.rs`):** procura repositórios sozinho, sem configuração. Faz poucas chamadas ao `git` de propósito, porque abrir processos no Windows é lento. Um commit só ganha link se já foi enviado ao GitHub.
 - **MockServer:** se o arquivo de configuração existir mas não puder ser lido, o app não salva por cima dele. Por padrão, o servidor só aceita conexões da própria máquina.
+- **Bandeja (`tray.rs`):** a opção fica no `localStorage`, e a interface a repassa ao Rust ao abrir. O aviso de requisição leva só o método, nunca o caminho, a query, os headers ou o corpo: o Windows guarda as notificações em disco. O `tauri-plugin-single-instance` traz de volta a janela escondida quando o app é aberto de novo. Ele só entra em release, porque em desenvolvimento o identificador é o mesmo do app instalado.
 - **Documentos brasileiros (`crates/core/src/br`):** um documento novo entra no enum `Doc` e em `generate_one`, `inspect` e `mask`. Inclua-o também na lista `ALL` dos testes. O CNPJ pode ter letras.
 - **CSS:** as cores são variáveis com `light-dark()` no início de `styles.css`. Use-as em vez de cores soltas, e confira a tela nos dois temas e em 900x600, o tamanho mínimo da janela.
 - **Ícones:** um `path` de 24x24 em `src/ui/Icon.tsx`, de preferência do Lucide.
@@ -99,8 +100,8 @@ No fim, apague as pastas `io.github.gabrieldimaa.tinker-tools-teste` de `%APPDAT
 Remova cada item quando for resolvido.
 
 **Nunca testado**
-- O app em Linux e macOS. O build e os testes em Rust passam nos dois pelo `release.yml`.
-- A atualização automática em Linux e macOS, e a partir de uma release real. No Windows, foi testada com um servidor local.
+- O app em Linux e macOS. Desde que o `release.yml` passou a gerar só o Windows, nem o build roda mais neles.
+- A atualização automática a partir de uma release real. No Windows, foi testada com um servidor local.
 - O MockServer acessado por um container. O teste foi adiado pelo dono do projeto.
 - O túnel com o `cloudflared` de verdade.
 

@@ -232,3 +232,8 @@ pub async fn update_check(app: AppHandle) -> Result<Option<String>, String> {
 pub async fn update_install(app: AppHandle, progress: Channel<u64>) -> Result<(), String> {
     update::install(app, progress).await
 }
+
+#[tauri::command(async)]
+pub fn tray_set(app: AppHandle, enabled: bool) -> Result<(), String> {
+    crate::tray::set(&app, enabled)
+}

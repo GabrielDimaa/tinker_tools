@@ -6,10 +6,14 @@ mod journal;
 mod process;
 mod pulls;
 mod save;
+mod tray;
 mod update;
 
-use tauri::{Manager, RunEvent};
+use tauri::{Manager, RunEvent, WindowEvent};
 use tinker_mock::MockServer;
+// Sem isto, o Cargo avisa de dependência sem uso em desenvolvimento, onde a instância única fica desligada (veja abaixo).
+#[cfg(debug_assertions)]
+use tauri_plugin_single_instance as _;
 
 fn main() {
     // Aberto pelo Finder, o app não recebe o PATH do terminal, e o gh e o cloudflared costumam vir do Homebrew.
@@ -19,14 +23,34 @@ fn main() {
         let path = std::env::var("PATH").unwrap_or_default();
         std::env::set_var("PATH", format!("{path}:/opt/homebrew/bin:/usr/local/bin"));
     }
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Abrir o app de novo traz a janela que já existe, até escondida na bandeja.
+    // Só em release: em desenvolvimento o identificador é o mesmo do app instalado.
+    #[cfg(not(debug_assertions))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| tray::show(app)));
+    builder
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
-            app.manage(MockServer::open(
-                app.path().app_config_dir()?.join("mock-server.json"),
-            ));
+            let mock = MockServer::open(app.path().app_config_dir()?.join("mock-server.json"));
+            let handle = app.handle().clone();
+            mock.on_request(move |method, _| {
+                // O limite vem antes: numa rajada, só um aviso a cada 10 s chega a consultar a janela.
+                if let Some(body) = tray::next_notice(method) {
+                    let handle = handle.clone();
+                    // Fora da resposta: consultar a janela espera pela thread da interface.
+                    tauri::async_runtime::spawn_blocking(move || tray::notify(&handle, body));
+                }
+            });
+            app.manage(mock);
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event
+                && tray::hide_on_close(window)
+            {
+                api.prevent_close();
+            }
         })
         .invoke_handler(tauri::generate_handler![
             commands::uuid_generate,
@@ -67,6 +91,7 @@ fn main() {
             commands::notify,
             commands::update_check,
             commands::update_install,
+            commands::tray_set,
         ])
         .build(tauri::generate_context!())
         .expect("falha ao iniciar o Tinker Tools")
@@ -74,6 +99,11 @@ fn main() {
             // O processo termina sem descartar o estado, então o cloudflared precisa ser encerrado aqui.
             if let RunEvent::Exit = event {
                 app.state::<MockServer>().stop();
+            }
+            // No macOS, abrir o app de novo ou clicar no Dock chega aqui, e não na instância única.
+            #[cfg(target_os = "macos")]
+            if let RunEvent::Reopen { .. } = event {
+                tray::show(app);
             }
         });
 }

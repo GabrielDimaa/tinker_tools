@@ -207,12 +207,14 @@ function JournalSection({ now, onOpen, onOpenPull }: JournalProps) {
   const args = range(period, now);
   const result = useCommand<Journal>("journal_read", args, now.getTime());
   const iso = { since: new Date(args.since * 1000).toISOString(), until: new Date(args.until * 1000).toISOString() };
-  const pulls = usePullHistory(view === "pulls" ? iso : null);
+  // O ano leva dezenas de segundos para carregar: só volta a buscar ao trocar de período.
+  const pulls = usePullHistory(view === "pulls" ? iso : null, period === "year" ? 0 : now.getTime());
   // Ao trocar de período, os dados do anterior não podem aparecer com o título do novo.
   const { data, error } = result.args?.since === args.since ? result : {};
   const { opened, reviewed } = pulls;
   const history = opened && reviewed && entries({ opened, reviewed }, args.since, args.until);
   const loading = !opened?.done || !reviewed?.done;
+  const truncated = !loading && [opened, reviewed].some((l) => l && l.items.length < l.total);
   const commits = data?.repos.reduce((n, r) => n + r.commits.length, 0) ?? 0;
 
   return (
@@ -244,7 +246,14 @@ function JournalSection({ now, onOpen, onOpenPull }: JournalProps) {
         />
       </header>
       {view === "pulls" ? (
-        <PullHistory history={history} loading={loading} error={pulls.error} period={period} onOpen={onOpenPull} />
+        <PullHistory
+          history={history}
+          loading={loading}
+          truncated={truncated}
+          error={pulls.error}
+          period={period}
+          onOpen={onOpenPull}
+        />
       ) : (
         <CommitList data={data} error={error} period={period} onOpen={onOpen} />
       )}
@@ -255,10 +264,10 @@ function JournalSection({ now, onOpen, onOpenPull }: JournalProps) {
 type Loaded = { key?: string; opened?: Progress; reviewed?: Progress; error?: string };
 
 /**
- * Carrega as duas listas em paralelo, 50 por vez, e mostra cada página assim que chega: buscar tudo de uma vez passa do tempo limite do GitHub.
- * Volta a buscar quando o período muda ou quando a lista é aberta de novo.
+ * Carrega as duas listas em paralelo, 30 por vez, e mostra cada página assim que chega: buscar tudo de uma vez passa do tempo limite do GitHub.
+ * Volta a buscar quando o período muda, quando a lista é aberta de novo ou quando `refresh` muda.
  */
-function usePullHistory(args: { since: string; until: string } | null): Loaded {
+function usePullHistory(args: { since: string; until: string } | null, refresh: number): Loaded {
   const [state, setState] = useState<Loaded>({});
   const key = JSON.stringify(args);
 
@@ -266,18 +275,19 @@ function usePullHistory(args: { since: string; until: string } | null): Loaded {
     const current: typeof args = JSON.parse(key);
     if (!current) return;
     let stopped = false;
-    setState({ key });
+    // No mesmo período, a lista antiga fica na tela até a nova chegar inteira.
+    setState((s) => (s.key === key ? { ...s, error: undefined } : { key }));
     for (const kind of ["opened", "reviewed"] as const) {
       loadAll(
         (after) => invoke<Page>("pulls_history", { kind, ...current, after }),
-        (progress) => setState((s) => ({ ...s, [kind]: progress })),
+        (progress) => setState((s) => (progress.done || !s[kind]?.done ? { ...s, [kind]: progress } : s)),
         () => stopped,
       ).catch((e) => stopped || setState((s) => ({ ...s, error: String(e) })));
     }
     return () => {
       stopped = true;
     };
-  }, [key]);
+  }, [key, refresh]);
 
   return state.key === key ? state : {};
 }
@@ -285,12 +295,13 @@ function usePullHistory(args: { since: string; until: string } | null): Loaded {
 type PullHistoryProps = {
   history?: ReturnType<typeof entries>;
   loading: boolean;
+  truncated: boolean;
   error?: string;
   period: Period;
   onOpen: (url: string) => void;
 };
 
-function PullHistory({ history, loading, error, period, onOpen }: PullHistoryProps) {
+function PullHistory({ history, loading, truncated, error, period, onOpen }: PullHistoryProps) {
   // Com erro no meio da busca, o que já chegou continua na tela.
   const failure = error && <ErrorMessage>{error} Troque o período para tentar de novo.</ErrorMessage>;
   if (!history) return failure || <p className="note">Buscando seus pull requests...</p>;
@@ -329,6 +340,7 @@ function PullHistory({ history, loading, error, period, onOpen }: PullHistoryPro
             </section>
           ),
       )}
+      {truncated && <p className="note">O GitHub devolve até 1000 pull requests por busca. Os mais antigos ficaram de fora.</p>}
     </>
   );
 }

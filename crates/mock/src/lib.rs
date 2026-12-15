@@ -61,7 +61,11 @@ struct Shared {
     /// Quantas vezes cada regra já respondeu, para as respostas em sequência.
     calls: HashMap<String, usize>,
     log: Log,
+    on_request: Option<OnRequest>,
 }
+
+/// Recebe o método e o alvo (caminho com a query) de cada requisição.
+type OnRequest = Arc<dyn Fn(&str, &str) + Send + Sync>;
 
 struct Running {
     port: u16,
@@ -97,6 +101,11 @@ impl MockServer {
             shared: Arc::new(Mutex::new(shared)),
             running: Mutex::default(),
         }
+    }
+
+    /// Chamado a cada requisição recebida, antes da resposta.
+    pub fn on_request(&self, f: impl Fn(&str, &str) + Send + Sync + 'static) {
+        lock(&self.shared).on_request = Some(Arc::new(f));
     }
 
     pub fn config(&self) -> Result<Config, String> {

@@ -102,6 +102,10 @@ async fn handle(
     let headers = to_pairs(&parts.headers);
     let method = parts.method.to_string();
     let target = parts.uri.path_and_query().map_or("/", |p| p.as_str()).to_string();
+    let on_request = lock(&shared).on_request.clone();
+    if let Some(on_request) = on_request {
+        on_request(&method, &target);
+    }
 
     // O tamanho declarado já basta para recusar, sem esperar o envio.
     let received = if body.size_hint().lower() > MAX_BODY as u64 {
