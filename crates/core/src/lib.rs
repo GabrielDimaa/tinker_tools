@@ -9,6 +9,7 @@ pub mod jwt;
 pub mod mock;
 pub mod sql;
 pub mod uuid;
+pub mod xml;
 
 const MAX_COUNT: u32 = 1000;
 

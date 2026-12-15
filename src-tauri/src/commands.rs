@@ -15,6 +15,7 @@ use tinker_core::{
     jwt::{self, Jwt},
     sql::{self, Dialect},
     uuid::{self, Format, Version},
+    xml,
 };
 use tinker_mock::{Config, Detail, MockServer, Resent, Status};
 
@@ -24,8 +25,8 @@ pub fn uuid_generate(version: Version, format: Format, count: u32) -> Result<Vec
 }
 
 #[tauri::command(async)]
-pub fn hash_text(text: String) -> Hashes {
-    hash::all(&text)
+pub fn hash_text(text: String, key: String, base64: bool) -> Hashes {
+    hash::all(&text, &key, base64)
 }
 
 #[tauri::command(async)]
@@ -51,6 +52,16 @@ pub fn json_format(text: String) -> Result<String, String> {
 #[tauri::command(async)]
 pub fn json_minify(text: String) -> Result<String, String> {
     json::minify(&text)
+}
+
+#[tauri::command(async)]
+pub fn xml_format(text: String) -> Result<String, String> {
+    xml::format(&text)
+}
+
+#[tauri::command(async)]
+pub fn xml_minify(text: String) -> Result<String, String> {
+    xml::minify(&text)
 }
 
 #[tauri::command(async)]

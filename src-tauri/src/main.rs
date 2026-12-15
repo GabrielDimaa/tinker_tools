@@ -35,6 +35,8 @@ fn main() {
             commands::jwt_decode,
             commands::json_format,
             commands::json_minify,
+            commands::xml_format,
+            commands::xml_minify,
             commands::sql_format,
             commands::sql_minify,
             commands::br_generate,

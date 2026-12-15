@@ -39,3 +39,19 @@ test("texto grande sai inteiro, sem cor", () => {
   const text = "1".repeat(LIMIT + 1);
   assert.deepEqual(highlight(text, "json"), [{ text }]);
 });
+
+test("XML: tag, atributo, valor e comentário", () => {
+  assert.deepEqual(colored('<?xml version="1.0"?>\n<a:b x = "1 > 2" y=\'z\'>texto x="não"<!-- c --><c/><![CDATA[<d e="f">]]></a:b>', "xml"), [
+    "key xml",
+    "attribute version",
+    'string "1.0"',
+    "key a:b",
+    "attribute x",
+    'string "1 > 2"',
+    "attribute y",
+    "string 'z'",
+    "comment <!-- c -->",
+    "key c",
+    "key a:b",
+  ]);
+});

@@ -27,7 +27,7 @@ Antes de dar uma mudança como pronta, rode `cargo fmt`, o clippy, `cargo test -
 - **Ferramentas 100% locais:** nada do que o usuário cola sai da máquina. A CSP em `src-tauri/tauri.conf.json` bloqueia a rede na interface. As fontes vão embutidas. O app só acessa a internet para os PRs (pelo `gh`), para procurar atualizações nas releases do GitHub e para o que o usuário pedir no MockServer.
 - **Nenhuma credencial guardada:** o `gh` cuida do login no GitHub e o app nunca vê o token. Se um dia o app precisar guardar um segredo, ele vai no cofre do sistema operacional, nunca em texto puro.
 - **O log do MockServer fica só na memória**, porque as requisições podem trazer tokens.
-- **Instalador leve** (cerca de 2 MB no Windows). Pense duas vezes antes de incluir uma dependência.
+- **Instalador leve** (cerca de 2,4 MB no Windows). Pense duas vezes antes de incluir uma dependência.
 - **Sem banco de dados:** a configuração do MockServer é um JSON na pasta do app, e o tema fica no `localStorage`.
 - **Fechar a janela encerra tudo:** sem ícone na bandeja e sem processo em segundo plano.
 
@@ -79,6 +79,10 @@ O caminho de uma ferramenta é: tela em `src/tools` → `useCommand` → `src-ta
 - Só faça commit, push ou tag quando ele pedir.
 - Diga com clareza o que não foi testado.
 
+## Skills e agente do projeto
+
+Ficam em `.claude/`: as skills `requisitos` (analisar um pedido novo), `telas` (desenhar para aprovação) e `release` (preparar uma versão, com o teste geral do app em `teste-geral.mjs`), e o agente `revisor` (revisar uma mudança contra estas regras). O teste geral roda só ao preparar uma versão; no dia a dia, confira só a tela que mudou.
+
 ## Testar no app de verdade (Windows)
 
 O WebView2 aceita controle pelo protocolo do Chrome DevTools, o que permite clicar, digitar e tirar screenshots por um script Node:
@@ -103,6 +107,6 @@ Remova cada item quando for resolvido.
 **Esperando decisão**
 - Trocar o seletor "Ação" por abas ("Gerar | Validar e formatar") em Dados brasileiros, Base64, JSON e SQL. A proposta foi apresentada e ainda não foi aprovada.
 
-**Ideias para depois, sem prioridade:** conversor de timestamp, URL encode/decode, testador de regex, explicador de cron e diff de texto.
+**Ideias para depois, sem prioridade:** conversor de timestamp, URL encode/decode, testador de regex, explicador de cron, diff de texto, bcrypt, AES-GCM, JSON para TypeScript, caminho de um valor no JSON, bases numéricas, chmod, maiúsculas e minúsculas (camelCase, snake_case), contraste de cores e QR code.
 
 As telas no Figma estão mais antigas que o app. Em caso de diferença, vale o código.

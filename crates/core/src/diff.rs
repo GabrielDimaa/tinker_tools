@@ -214,13 +214,7 @@ fn canonical_number(raw: &str) -> String {
 // XML ------------------------------------------------------------------------
 
 fn parse_xml(input: &str) -> Result<Node, String> {
-    let document = roxmltree::Document::parse(input).map_err(|e| {
-        let pos = e.pos();
-        match e {
-            roxmltree::Error::DtdDetected => "XML com DTD não é aceito, por segurança.".to_string(),
-            _ => format!("XML inválido na linha {}, coluna {}.", pos.row, pos.col),
-        }
-    })?;
+    let document = crate::xml::parse(input)?;
     let root = document.root_element();
     let node = xml_node(root, None, 0)?;
     let text = node.text.clone();

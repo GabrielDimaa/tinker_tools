@@ -18,3 +18,9 @@ test("nome vem antes de palavra-chave, que vem antes de trecho no meio", () => {
   const middle = score("wt", "JWT", []);
   assert.ok(exact > prefix && prefix > keyword && keyword > middle && middle > 0);
 });
+
+test("a ação com a busca inteira vem antes da que só tem as palavras soltas", () => {
+  const key = score("gerar chave", "Senhas e chaves Gerar chave", []);
+  const password = score("gerar chave", "Senhas e chaves Gerar senha", []);
+  assert.ok(key > password && password > 0);
+});
