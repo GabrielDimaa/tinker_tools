@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Pull, ago, describeNews, groupMine } from "./pulls-news.ts";
+import { type Pull, ago, describeNews, groupMine, toReview } from "./pulls-news.ts";
 
 const now = new Date("2026-12-11T12:00:00Z");
 const minus = (hours: number) => new Date(now.getTime() - hours * 3_600_000);
@@ -12,12 +12,14 @@ const pull = (title: string, idleHours = 0, reviewDecision: string | null = null
   updatedAt: minus(idleHours).toISOString(),
   mergedAt: null,
   reviewDecision,
+  viewerLatestReview: null,
   additions: 1,
   deletions: 0,
   repository: { name: "api" },
 });
-const pulls = (review: Pull[], mine: Pull[] = []) => ({
+const pulls = (review: Pull[], mine: Pull[] = [], reviewed: Pull[] = []) => ({
   review: { total: review.length, items: review },
+  reviewed: { total: reviewed.length, items: reviewed },
   mine: { total: mine.length, items: mine },
   merged: { total: 0, items: [] },
 });
@@ -49,4 +51,22 @@ test("agrupa os meus por status, com o que depende de mim primeiro", () => {
 test("resume quando há muitos", () => {
   const many = ["a", "b", "c", "d"].map((t) => pull(t));
   assert.match(describeNews(pulls([]), now, pulls(many), now), /^.*a\n.*b\ne mais 2$/);
+});
+
+test("junta os pedidos de revisão com os que já revisei, do mais antigo ao mais novo", () => {
+  const at = (title: string, createdAt: string, state?: string) => ({
+    ...pull(title),
+    createdAt,
+    viewerLatestReview: state ? { state } : null,
+  });
+  const requested = [at("pedido", "2026-12-02T00:00:00Z", "APPROVED"), at("novo", "2026-12-05T00:00:00Z")];
+  const reviewed = [at("aprovei", "2026-12-03T00:00:00Z", "APPROVED"), at("antigo", "2026-12-01T00:00:00Z", "CHANGES_REQUESTED")];
+  const list = toReview(pulls(requested, [], reviewed));
+  assert.equal(list.total, 4);
+  assert.deepEqual(
+    list.items.map((p) => [p.title, p.viewerLatestReview?.state]),
+    [["antigo", "CHANGES_REQUESTED"], ["pedido", undefined], ["aprovei", "APPROVED"], ["novo", undefined]],
+  );
+  // Revisar um PR por conta própria não vira aviso de pedido novo.
+  assert.equal(describeNews(pulls(requested), now, pulls(requested, [], reviewed), now), "");
 });

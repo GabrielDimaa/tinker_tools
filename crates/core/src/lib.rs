@@ -7,6 +7,7 @@ pub mod hash;
 pub mod json;
 pub mod jwt;
 pub mod mock;
+pub mod qr;
 pub mod sql;
 pub mod uuid;
 pub mod xml;

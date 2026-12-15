@@ -5,6 +5,7 @@ mod commands;
 mod journal;
 mod process;
 mod pulls;
+mod save;
 mod update;
 
 use tauri::{Manager, RunEvent};
@@ -37,6 +38,9 @@ fn main() {
             commands::json_minify,
             commands::xml_format,
             commands::xml_minify,
+            commands::qr_text,
+            commands::qr_wifi,
+            commands::qr_save,
             commands::sql_format,
             commands::sql_minify,
             commands::br_generate,

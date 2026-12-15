@@ -5,12 +5,13 @@ use serde::{Deserialize, Serialize};
 const QUERY: &str = r#"
 query($merged: String!) {
   review: search(type: ISSUE, first: 50, query: "is:pr is:open archived:false draft:false review-requested:@me sort:created-asc") { ...list }
+  reviewed: search(type: ISSUE, first: 50, query: "is:pr is:open archived:false draft:false reviewed-by:@me -author:@me -review-requested:@me sort:created-asc") { ...list }
   mine: search(type: ISSUE, first: 50, query: "is:pr is:open archived:false draft:false author:@me sort:updated-asc") { ...list }
   merged: search(type: ISSUE, first: 50, query: $merged) { ...list }
 }
 fragment list on SearchResultItemConnection {
   issueCount
-  nodes { ... on PullRequest { title url number createdAt updatedAt mergedAt reviewDecision additions deletions repository { name } } }
+  nodes { ... on PullRequest { title url number createdAt updatedAt mergedAt reviewDecision viewerLatestReview { state } additions deletions repository { name } } }
 }"#;
 
 #[derive(Deserialize)]
@@ -22,6 +23,8 @@ struct Response {
 pub struct Pulls {
     /// Aguardando a revisão do usuário.
     pub review: List,
+    /// Já revisados pelo usuário e sem novo pedido de revisão.
+    pub reviewed: List,
     /// Do usuário, abertos.
     pub mine: List,
     /// Do usuário, com merge desde o instante pedido.
@@ -48,9 +51,17 @@ pub struct Pull {
     pub merged_at: Option<String>,
     /// `APPROVED`, `CHANGES_REQUESTED`, `REVIEW_REQUIRED` ou nada, se a revisão não for obrigatória.
     pub review_decision: Option<String>,
+    /// A última revisão do usuário neste PR.
+    pub viewer_latest_review: Option<Review>,
     pub additions: u32,
     pub deletions: u32,
     pub repository: Repository,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct Review {
+    /// `APPROVED`, `CHANGES_REQUESTED`, `COMMENTED` ou `DISMISSED`.
+    pub state: String,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -112,6 +123,8 @@ mod tests {
     fn reads_the_gh_answer() {
         let json = r#"{"data":{"review":{"issueCount":61,"nodes":[{"title":"Corrige \"x\"","url":"https://github.com/a/b/pull/7",
             "number":7,"createdAt":"2026-12-08T19:07:37Z","updatedAt":"2026-12-09T19:07:37Z","additions":436,"deletions":0,"repository":{"name":"b"}}]},
+            "reviewed":{"issueCount":1,"nodes":[{"title":"z","url":"https://github.com/a/b/pull/5","number":5,"createdAt":"2026-12-08T19:07:37Z",
+            "updatedAt":"2026-12-09T19:07:37Z","viewerLatestReview":{"state":"APPROVED"},"additions":1,"deletions":0,"repository":{"name":"b"}}]},
             "mine":{"issueCount":0,"nodes":[]},"merged":{"issueCount":1,"nodes":[{"title":"y","url":"https://github.com/a/b/pull/6",
             "number":6,"createdAt":"2026-12-08T19:07:37Z","updatedAt":"2026-12-09T19:07:37Z","mergedAt":"2026-12-09T19:07:37Z",
             "reviewDecision":"APPROVED","additions":436,"deletions":0,"repository":{"name":"b"}}]}}}"#;
@@ -131,6 +144,14 @@ mod tests {
         assert_eq!(sent["merged"]["items"][0]["mergedAt"], "2026-12-09T19:07:37Z");
         assert_eq!(sent["review"]["items"][0]["additions"], 436);
         assert_eq!(sent["review"]["items"][0]["deletions"], 0);
+        assert_eq!(
+            sent["reviewed"]["items"][0]["viewerLatestReview"]["state"],
+            "APPROVED"
+        );
+        assert_eq!(
+            sent["review"]["items"][0]["viewerLatestReview"],
+            serde_json::Value::Null
+        );
         assert!(parse(b"{}").is_err());
     }
 

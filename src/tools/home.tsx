@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { type ReactNode, useEffect, useState } from "react";
-import { type Pull, type PullList, type Status, ago, groupMine, status } from "../pulls-news.ts";
+import { type Pull, type PullList, type Status, ago, groupMine, status, toReview } from "../pulls-news.ts";
 import { refreshPulls, usePulls } from "../pulls.ts";
 import { CopyButton } from "../ui/CopyButton.tsx";
 import { ErrorMessage } from "../ui/ErrorMessage.tsx";
@@ -34,7 +34,8 @@ function View() {
   };
 
   const mine = groupMine(pulls?.mine.items ?? []);
-  const oldest = pulls?.review.items[0];
+  const review = pulls && toReview(pulls);
+  const oldest = review?.items[0];
   const date = now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
   return (
     <>
@@ -56,10 +57,10 @@ function View() {
         <div className="pulls">
           <PullColumn
             title="Aguardando sua revisão"
-            list={pulls.review}
-            // O GitHub devolve os mais antigos primeiro.
+            list={review ?? pulls.review}
             summary={oldest && `O mais antigo está aberto ${ago(oldest.createdAt, now)}`}
             age={(p) => ago(p.createdAt, now)}
+            label={(p) => p.viewerLatestReview && MY_REVIEW[p.viewerLatestReview.state]}
             onOpen={(url) => open("pulls_open", { url })}
           />
           <PullColumn
@@ -96,6 +97,12 @@ const StatusLabel = ({ text, icon }: StatusProps) => (
   </b>
 );
 
+const MY_REVIEW: Record<string, ReactNode> = {
+  APPROVED: <StatusLabel text="Você aprovou" icon="check" />,
+  CHANGES_REQUESTED: <StatusLabel text="Você pediu mudanças" icon="fileDiff" />,
+  COMMENTED: <StatusLabel text="Você comentou" />,
+};
+
 type PullColumnProps = {
   title: string;
   list: PullList;
@@ -110,28 +117,31 @@ function PullColumn({ title, list, merged = [], summary, age, label, onOpen }: P
   const [expanded, setExpanded] = useState(false);
   const { items, total } = list;
   const hidden = items.length - SHORT_LIST;
-  const row = (p: Pull) => (
-    <li key={p.url} className={p.mergedAt ? "merged" : undefined}>
-      <button
-        onClick={() => onOpen(p.url)}
-        title={p.mergedAt ? "Merge feito hoje\nAbrir no navegador" : "Abrir no navegador"}
-      >
-        <Icon name={p.mergedAt ? "merge" : "pullRequest"} />
-        <span>
-          {p.title}
-          <small>
-            {p.repository.name} #{p.number}
-            {label && !p.mergedAt && <> · {label(p)}</>} ·{" "}
-            <b title="Linhas adicionadas e removidas">
-              <ins>+{p.additions.toLocaleString("pt-BR")}</ins> <del>−{p.deletions.toLocaleString("pt-BR")}</del>
-            </b>
-          </small>
-        </span>
-        <small>{age(p)}</small>
-        <Icon name="externalLink" />
-      </button>
-    </li>
-  );
+  const row = (p: Pull) => {
+    const tag = !p.mergedAt && label?.(p);
+    return (
+      <li key={p.url} className={p.mergedAt ? "merged" : undefined}>
+        <button
+          onClick={() => onOpen(p.url)}
+          title={p.mergedAt ? "Merge feito hoje\nAbrir no navegador" : "Abrir no navegador"}
+        >
+          <Icon name={p.mergedAt ? "merge" : "pullRequest"} />
+          <span>
+            {p.title}
+            <small>
+              {p.repository.name} #{p.number}
+              {tag && <> · {tag}</>} ·{" "}
+              <b title="Linhas adicionadas e removidas">
+                <ins>+{p.additions.toLocaleString("pt-BR")}</ins> <del>−{p.deletions.toLocaleString("pt-BR")}</del>
+              </b>
+            </small>
+          </span>
+          <small>{age(p)}</small>
+          <Icon name="externalLink" />
+        </button>
+      </li>
+    );
+  };
 
   return (
     <section>

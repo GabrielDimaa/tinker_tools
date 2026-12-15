@@ -107,6 +107,6 @@ Remova cada item quando for resolvido.
 **Esperando decisão**
 - Trocar o seletor "Ação" por abas ("Gerar | Validar e formatar") em Dados brasileiros, Base64, JSON e SQL. A proposta foi apresentada e ainda não foi aprovada.
 
-**Ideias para depois, sem prioridade:** conversor de timestamp, URL encode/decode, testador de regex, explicador de cron, diff de texto, bcrypt, AES-GCM, JSON para TypeScript, caminho de um valor no JSON, bases numéricas, chmod, maiúsculas e minúsculas (camelCase, snake_case), contraste de cores e QR code.
+**Ideias para depois, sem prioridade:** conversor de timestamp, URL encode/decode, testador de regex, explicador de cron, diff de texto, bcrypt, AES-GCM, JSON para TypeScript, caminho de um valor no JSON, bases numéricas, chmod, maiúsculas e minúsculas (camelCase, snake_case) e contraste de cores.
 
 As telas no Figma estão mais antigas que o app. Em caso de diferença, vale o código.

@@ -2,7 +2,7 @@
 use crate::{
     journal::{self, Journal},
     pulls::{self, Pulls},
-    update,
+    save, update,
 };
 use tauri::{AppHandle, Manager, State, ipc::Channel};
 use tauri_plugin_notification::NotificationExt;
@@ -13,6 +13,7 @@ use tinker_core::{
     hash::{self, Hashes},
     json,
     jwt::{self, Jwt},
+    qr::{self, Qr, Security},
     sql::{self, Dialect},
     uuid::{self, Format, Version},
     xml,
@@ -72,6 +73,28 @@ pub fn sql_format(text: String, dialect: Dialect) -> Result<String, String> {
 #[tauri::command(async)]
 pub fn sql_minify(text: String, dialect: Dialect) -> Result<String, String> {
     sql::minify(&text, dialect)
+}
+
+#[tauri::command(async)]
+pub fn qr_text(text: String) -> Result<Qr, String> {
+    qr::encode(&text)
+}
+
+#[tauri::command(async)]
+pub fn qr_wifi(ssid: String, password: String, security: Security) -> Result<Qr, String> {
+    qr::encode(&qr::wifi(&ssid, &password, security)?)
+}
+
+/// Devolve o nome com que o arquivo foi salvo em Downloads.
+#[tauri::command(async)]
+pub fn qr_save(app: AppHandle, svg: bool, bytes: Vec<u8>) -> Result<String, String> {
+    let dir = app.path().download_dir().map_err(|e| e.to_string())?;
+    let path = save::unique(&dir, "qr-code", if svg { "svg" } else { "png" }, &bytes)?;
+    Ok(path
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned())
 }
 
 #[tauri::command(async)]

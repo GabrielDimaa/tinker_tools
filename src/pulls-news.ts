@@ -6,12 +6,13 @@ export type Pull = {
   updatedAt: string;
   mergedAt: string | null;
   reviewDecision: string | null;
+  viewerLatestReview: { state: string } | null;
   additions: number;
   deletions: number;
   repository: { name: string };
 };
 export type PullList = { total: number; items: Pull[] };
-export type Pulls = { review: PullList; mine: PullList; merged: PullList };
+export type Pulls = { review: PullList; reviewed: PullList; mine: PullList; merged: PullList };
 export type Status = "changes" | "approved" | "waiting";
 
 const HOUR = 60 * 60 * 1000;
@@ -28,6 +29,17 @@ export function ago(iso: string, now: Date) {
 
 export const status = (p: Pull): Status =>
   p.reviewDecision === "CHANGES_REQUESTED" ? "changes" : p.reviewDecision === "APPROVED" ? "approved" : "waiting";
+
+/**
+ * Pedidos de revisão e PRs que já revisei sem novo pedido, dos mais antigos para os mais novos.
+ * Nos pedidos, uma revisão minha anterior não vale mais.
+ */
+export const toReview = ({ review, reviewed }: Pulls): PullList => ({
+  total: review.total + reviewed.total,
+  items: [...review.items.map((p) => ({ ...p, viewerLatestReview: null })), ...reviewed.items].sort(
+    (a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt),
+  ),
+});
 
 /** Meus PRs abertos: primeiro os que dependem de mim. Em cada status, mantém a ordem do GitHub. */
 export function groupMine(items: Pull[]) {
