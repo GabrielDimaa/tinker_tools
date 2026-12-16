@@ -61,7 +61,7 @@ function parseItem(text: string, spec: Spec): Item {
   }
   if (from > to) throw new Error(`${spec.name}: o intervalo ${a}-${b} está invertido.`);
   if (step < 1) throw new Error(`${spec.name}: o passo precisa ser maior que zero.`);
-  return { from, to, step, star, single: !star && b === undefined && s === undefined };
+  return { from, to, step, star, single: !star && s === undefined && from === to };
 }
 
 function describe(items: Item[], spec: Spec, part: string): string {
@@ -108,7 +108,8 @@ export function describeCron(fields: Field[]): string {
     parts.push(hour.part === "*" && !minute.part.includes("/") ? `${minute.meaning} de cada hora` : minute.meaning);
     if (hour.part !== "*") parts.push(hour.meaning);
   }
-  if (day.part !== "*" && weekday.part !== "*") parts.push(`${day.meaning} ou ${weekday.meaning}`);
+  // Como em nextRuns: se um dos campos começa com `*`, os dois precisam bater.
+  if (day.part !== "*" && weekday.part !== "*") parts.push(`${day.meaning} ${day.star || weekday.star ? "e" : "ou"} ${weekday.meaning}`);
   else if (day.part !== "*") parts.push(day.meaning);
   else if (weekday.part !== "*") parts.push(weekday.meaning);
   if (month.part !== "*") parts.push(month.meaning);

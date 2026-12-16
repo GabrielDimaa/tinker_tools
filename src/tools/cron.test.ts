@@ -13,6 +13,7 @@ test("descreve os exemplos comuns", () => {
   assert.equal(sentence("0 9 * * 1-5"), "Às 09:00, de segunda a sexta");
   assert.equal(sentence("0 0 1 1 *"), "Às 00:00, no dia 1, em janeiro");
   assert.equal(sentence("0 0 13 * 5"), "Às 00:00, no dia 13 ou sexta");
+  assert.equal(sentence("0 0 */2 * 1"), "Às 00:00, a cada 2 dias e segunda");
   assert.equal(sentence("* * * * *"), "A cada minuto");
   assert.equal(sentence("0,30 9,18 * * *"), "Às 09:00, 09:30, 18:00 e 18:30, todo dia");
 });
@@ -27,6 +28,7 @@ test("explica cada campo", () => {
     "domingo e sábado",
   ]);
   assert.equal(parseCron("* * * * 7")[4].meaning, "domingo");
+  assert.equal(parseCron("5-5 * * * *")[0].meaning, "no minuto 5");
 });
 
 test("recusa expressão inválida com o motivo", () => {
@@ -46,6 +48,8 @@ test("calcula as próximas execuções no horário local", () => {
   assert.deepEqual(runs("0 0 1 1 *", now, 2), ["2027-1-1 0:0", "2028-1-1 0:0"]);
   // Dia 13 ou sexta: as duas regras valem.
   assert.deepEqual(runs("0 0 13 * 5", now, 3), ["2026-12-18 0:0", "2026-12-25 0:0", "2027-1-1 0:0"]);
+  // Com `*/2`, o dia do mês e o da semana precisam bater juntos.
+  assert.deepEqual(runs("0 0 */2 * 1", now, 2), ["2026-12-21 0:0", "2027-1-11 0:0"]);
   assert.deepEqual(runs("0 0 29 2 *", now, 1), ["2028-2-29 0:0"]);
   assert.deepEqual(runs("0 0 30 2 *", now), []);
 });
