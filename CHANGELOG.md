@@ -2,6 +2,10 @@
 
 Cada versão começa com `## versão (data)`, e cada novidade é uma linha com `-`. A mais nova fica em cima. O app mostra este arquivo em Sobre e, depois de uma atualização, as novidades da versão nova.
 
+## 1.7.0 (16/12/2026)
+- Nova ferramenta Unix timestamp: converte segundos ou milissegundos em data e data em timestamp, com o tempo relativo
+- Nova ferramenta Cron: explica a expressão em português, detalha cada campo e mostra as próximas execuções no horário local
+
 ## 1.6.0 (15/12/2026)
 - Clicar na notificação do MockServer abre a tela dele
 - A notificação do MockServer pode ser desligada em Configurar
