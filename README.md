@@ -4,7 +4,7 @@ Canivete suíço local para desenvolvedores. O que você cola fica na sua máqui
 
 > **Este app foi 100% vibe codado com o [Claude](https://claude.com/claude-code).** O código, os testes, o logo e a documentação foram feitos pelo Claude. Leve isso em conta antes de usar ou contribuir.
 
-**Hoje:** Início com seus pull requests e commits, UUID, senhas e chaves, QR Code (texto, link ou Wi-Fi), dados brasileiros (CPF, CNPJ alfanumérico, inscrição estadual, CNH, NF-e, telefone, e-mail e outros), hash e HMAC, Base64, JWT, JSON, XML, SQL, comparador de payloads e MockServer, com busca rápida por `Ctrl+K`.
+**Hoje:** Início com seus pull requests e commits, UUID, senhas e chaves, QR Code (texto, link ou Wi-Fi), dados brasileiros (CPF, CNPJ alfanumérico, inscrição estadual, CNH, NF-e, telefone, e-mail e outros), hash e HMAC, Base64, Unix timestamp, JWT, JSON, XML, SQL, comparador de payloads e MockServer, com busca rápida por `Ctrl+K`.
 
 ## Início
 

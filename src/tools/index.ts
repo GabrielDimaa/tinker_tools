@@ -11,12 +11,13 @@ import { qr } from "./qr.tsx";
 import { secrets } from "./secrets.tsx";
 import { settings } from "./settings.tsx";
 import { sql } from "./sql.tsx";
+import { timestamp } from "./timestamp.tsx";
 import type { Tool } from "./types.ts";
 import { uuid } from "./uuid.tsx";
 import { xml } from "./xml.tsx";
 
 // Para criar uma ferramenta, basta incluí-la aqui: o menu e a palette leem esta lista. O app abre na primeira.
-export const tools: Tool[] = [home, uuid, brazil, secrets, hash, qr, base64, jwt, json, xml, sql, diff, mock, settings, about];
+export const tools: Tool[] = [home, uuid, brazil, secrets, hash, qr, base64, timestamp, jwt, json, xml, sql, diff, mock, settings, about];
 
 export const groups = [...new Set(tools.flatMap((t) => t.group ?? []))];
 export const footerTools = tools.filter((t) => t.footer);

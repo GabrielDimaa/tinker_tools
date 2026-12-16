@@ -13,7 +13,12 @@ const UNITS = [
 export function describeTime(seconds: number, now: number): string {
   const date = new Date(seconds * 1000);
   if (Number.isNaN(date.getTime())) return `${seconds} (fora do intervalo de datas)`;
+  return `${DATE.format(date)} (${relativeTime(seconds, now)})`;
+}
+
+/** "há 2 horas", "em 3 dias" ou "agora", na maior unidade que cabe. */
+export function relativeTime(seconds: number, now: number): string {
   const diff = Math.trunc(seconds - now / 1000);
   const [unit, size] = UNITS.find(([, s]) => Math.abs(diff) >= s) ?? UNITS[UNITS.length - 1];
-  return `${DATE.format(date)} (${RELATIVE.format(Math.trunc(diff / size), unit)})`;
+  return RELATIVE.format(Math.trunc(diff / size), unit);
 }
