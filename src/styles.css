@@ -178,6 +178,7 @@ main > .pane { flex: 0 0 180px; }
 .results li .copy-label, .segmented label span, .checks legend { clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; width: 1px; }
 .results li button span { color: inherit; flex: none; }
 .results.wide li > span { flex-basis: 112px; }
+.results li > .meaning { flex: 2; }
 .diff li { align-items: start; padding-block: 10px; padding-right: 16px; }
 .diff li span { flex-basis: 72px; }
 .diff li div { display: grid; flex: 2; font-family: var(--mono); gap: 4px; min-width: 0; }
